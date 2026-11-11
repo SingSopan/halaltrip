@@ -30,7 +30,7 @@ func Load() (Config, error) {
 		AppBaseURL:                 env("APP_BASE_URL", "http://localhost:8080"),
 		DatabaseURL:                strings.TrimSpace(os.Getenv("DATABASE_URL")),
 		HTTPClientTimeout:          15 * time.Second,
-		TravelRecommendationAPIURL: strings.TrimRight(env("TRAVEL_RECOMMENDATION_API_URL", "https://travel-recommendation-api-production-75f5.up.railway.app"), "/"),
+		TravelRecommendationAPIURL: strings.TrimRight(strings.TrimSpace(os.Getenv("TRAVEL_API")), "/"),
 		JWTSecret:                  strings.TrimSpace(os.Getenv("JWT_SECRET")),
 		JWTIssuer:                  strings.TrimSpace(os.Getenv("JWT_ISSUER")),
 		JWTAudience:                strings.TrimSpace(os.Getenv("JWT_AUDIENCE")),
@@ -46,6 +46,9 @@ func Load() (Config, error) {
 	}
 	if cfg.DatabaseURL == "" {
 		return Config{}, fmt.Errorf("DATABASE_URL is required")
+	}
+	if cfg.TravelRecommendationAPIURL == "" {
+		return Config{}, fmt.Errorf("TRAVEL_API is required")
 	}
 	if len(cfg.JWTSecret) < 32 {
 		return Config{}, fmt.Errorf("JWT_SECRET must be at least 32 characters")
@@ -68,7 +71,7 @@ func Load() (Config, error) {
 	}
 	providerURL, err := url.ParseRequestURI(cfg.TravelRecommendationAPIURL)
 	if err != nil || providerURL.Host == "" || (providerURL.Scheme != "http" && providerURL.Scheme != "https") {
-		return Config{}, fmt.Errorf("TRAVEL_RECOMMENDATION_API_URL must be a valid http or https URL")
+		return Config{}, fmt.Errorf("TRAVEL_API must be a valid http or https URL")
 	}
 	cfg.CORSAllowedOrigins = split(env("CORS_ALLOWED_ORIGINS", "http://localhost:3000"))
 	return cfg, nil

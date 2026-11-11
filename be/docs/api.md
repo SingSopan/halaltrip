@@ -2,7 +2,7 @@
 
 Semua endpoint internal berada di prefix `/api/v1`. Endpoint provider berada di root base URL eksternal. Backend meneruskan JSON response provider tanpa mengubah bentuknya.
 
-Kontrak rekomendasi mengikuti [README resmi provider](https://github.com/blasphemous20/travel-recommendation-api), dengan Swagger provider tersedia di [docs deployment](https://travel-recommendation-api-production-75f5.up.railway.app/docs).
+Kontrak rekomendasi mengikuti [README resmi provider](https://github.com/blasphemous20/travel-recommendation-api). Jika provider menyediakan Swagger, buka `$TRAVEL_API/docs`.
 
 ## Health dan rekomendasi
 
@@ -42,7 +42,7 @@ Array kosong adalah hasil rekomendasi yang valid. Response aktual mengikuti kont
 | `PUT /api/v1/destinations/:id` | `PUT /destinations/{id}` |
 | `DELETE /api/v1/destinations/:id` | `DELETE /destinations/{id}` |
 
-Body POST/PUT dan response diteruskan sebagai JSON tanpa perubahan agar field provider tetap terjaga. Periksa Swagger untuk field CRUD provider: [Swagger UI](https://travel-recommendation-api-production-75f5.up.railway.app/docs). Backend hanya menyediakan endpoint yang tercantum di tabel dan tidak menyimpan salinan destinasi di PostgreSQL.
+Body POST/PUT dan response diteruskan sebagai JSON tanpa perubahan agar field provider tetap terjaga. Periksa Swagger provider di `$TRAVEL_API/docs` untuk field CRUD jika tersedia. Backend hanya menyediakan endpoint yang tercantum di tabel dan tidak menyimpan salinan destinasi di PostgreSQL.
 
 ## Place directory
 
@@ -105,7 +105,7 @@ Pesan error tidak menyertakan body, credential, atau detail internal provider. B
 
 ## Konfigurasi dan testing
 
-- `TRAVEL_RECOMMENDATION_API_URL`: base URL provider. Default `https://travel-recommendation-api-production-75f5.up.railway.app`.
+- `TRAVEL_API`: base URL provider (wajib, termasuk `https://`).
 - `HTTP_CLIENT_TIMEOUT`: timeout HTTP client; default `15s`.
 
 Test memakai `httptest` mock server:

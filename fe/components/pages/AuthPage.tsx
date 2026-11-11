@@ -44,18 +44,17 @@ export function AuthPage({ initialMode = "login" }: { initialMode?: "login" | "r
   }
 
   const serverError = mutation.error instanceof APIError
-    ? mutation.error.status >= 500 && mode === "register"
-      ? `${mutation.error.message} Periksa log backend, koneksi PostgreSQL, dan pastikan migrasi database sudah dijalankan.`
+    ? mutation.error.status >= 500
+      ? "Akun belum dapat dibuat. Silakan coba lagi sebentar."
       : mutation.error.message
     : mutation.error
-      ? "Backend tidak dapat dijangkau. Pastikan API berjalan di http://localhost:8080 dan CORS mengizinkan origin frontend."
+      ? "Layanan sedang tidak tersedia. Periksa koneksi Anda, lalu coba lagi."
       : "";
 
   return (
     <section className="auth-panel">
-      <div className="eyebrow">YOUR HALALTRIP ACCOUNT</div>
-      <h1>{mode === "login" ? "Welcome back." : "Create your account."}</h1>
-      <p>Masuk untuk menyimpan preferensi, tempat, dan rencana perjalanan di backend HalalTrip.</p>
+      <h1>{mode === "login" ? "Selamat datang kembali." : "Buat akun Anda."}</h1>
+      <p>Masuk untuk menyimpan tempat dan rencana perjalanan Anda.</p>
       <form className="auth-form" onSubmit={submit}>
         {mode === "register" && <label className="form-label">Nama<input autoComplete="name" className="form-input" value={name} onChange={(event) => setName(event.target.value)} maxLength={100} required /></label>}
         <label className="form-label">Email<input type="email" autoComplete="email" className="form-input" value={email} onChange={(event) => setEmail(event.target.value)} maxLength={254} required /></label>
@@ -64,7 +63,6 @@ export function AuthPage({ initialMode = "login" }: { initialMode?: "login" | "r
         <button className="button primary" type="submit" disabled={mutation.isPending}>{mutation.isPending ? "Mengirim..." : mode === "login" ? "Masuk" : "Daftar"}</button>
       </form>
       <p className="auth-switch">{mode === "login" ? "Belum punya akun?" : "Sudah punya akun?"} <button type="button" onClick={() => { setMode(mode === "login" ? "register" : "login"); mutation.reset(); setValidationMessage(""); }}>{mode === "login" ? "Daftar" : "Masuk"}</button></p>
-      <small>Token sesi hanya disimpan di memori browser dan hilang saat halaman dimuat ulang.</small>
       <Link href="/" className="back-link">Kembali ke beranda</Link>
     </section>
   );

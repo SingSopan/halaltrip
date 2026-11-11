@@ -1,25 +1,50 @@
+﻿"use client";
+
 import Link from "next/link";
-import { Heart } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
+import { ChevronDown, UserRound } from "lucide-react";
 import { Brand } from "./Brand";
 import { MobileNavigation } from "./MobileNavigation";
 import { useAuthStore } from "@/src/stores/use-auth-store";
 
+const explore = [
+  { href: "/destinations", label: "Destinasi" },
+  { href: "/restaurants", label: "Restoran" },
+  { href: "/hotels", label: "Hotel" },
+  { href: "/mosques", label: "Masjid & tempat salat" },
+  { href: "/map", label: "Peta tempat" },
+];
+
+const links = [
+  { href: "/planner", label: "Rencanakan" },
+  { href: "/trips", label: "Perjalanan" },
+  { href: "/saved", label: "Tersimpan" },
+];
+
 export function Navbar() {
+  const pathname = usePathname();
+  const exploreMenu = useRef<HTMLDetailsElement>(null);
+  useEffect(() => { if (exploreMenu.current) exploreMenu.current.open = false; }, [pathname]);
   const user = useAuthStore((state) => state.user);
-  return (
-    <header className="site-header">
-      <div className="nav-wrap">
-        <Brand />
-        <MobileNavigation />
-        <div className="nav-actions">
-          <Link href="/saved" className="saved-link">
-            <Heart size={17} /> <span>Saved</span>
-          </Link>
-          <Link href={user ? "/profile" : "/login"} className={user ? "avatar" : "button outline nav-auth-link"} aria-label={user ? "Profile" : "Masuk"}>
-            {user ? user.name.slice(0, 1).toUpperCase() : "Masuk"}
-          </Link>
-        </div>
-      </div>
-    </header>
-  );
+  const active = (href: string) => pathname === href || (href !== "/" && pathname.startsWith(href + "/"));
+  const exploreActive = explore.some(({ href }) => active(href));
+
+  return <header className="site-header">
+    <div className="nav-wrap">
+      <Brand />
+      <nav className="top-navigation" aria-label="Navigasi utama">
+        <details className="top-explore" ref={exploreMenu}>
+          <summary className={exploreActive ? "top-link active" : "top-link"}>Jelajahi <ChevronDown size={15} aria-hidden="true" /></summary>
+          <div className="top-explore-menu">{explore.map(({ href, label }) => <Link key={href} href={href} aria-current={active(href) ? "page" : undefined}>{label}</Link>)}</div>
+        </details>
+        {links.map(({ href, label }) => <Link key={href} href={href} className="top-link" aria-current={active(href) ? "page" : undefined}>{label}</Link>)}
+      </nav>
+      <Link href={user ? "/profile" : "/login"} className={user ? "account-link signed-in" : "account-link"} aria-label={user ? "Profil " + user.name : "Masuk"}>
+        <UserRound size={17} aria-hidden="true" />
+        <span>{user ? "Profil" : "Masuk"}</span>
+      </Link>
+      <MobileNavigation />
+    </div>
+  </header>;
 }

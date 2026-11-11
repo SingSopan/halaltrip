@@ -26,6 +26,7 @@ export function Profile() {
   const clearSession = useAuthStore((state) => state.clearSession);
   const queryClient = useQueryClient();
   const [name, setName] = useState(sessionUser?.name ?? "");
+  const [editing, setEditing] = useState(false);
   const [email, setEmail] = useState(sessionUser?.email ?? "");
   const [preferencesDraft, setPreferencesDraft] = useState<Preferences | undefined>();
 
@@ -37,7 +38,7 @@ export function Profile() {
 
   const profileMutation = useMutation({
     mutationFn: () => updateMe(token!, { name: name.trim(), email: email.trim() }),
-    onSuccess: (user) => { setUser(user); void queryClient.invalidateQueries({ queryKey: ["me", user.id] }); },
+    onSuccess: (user) => { setUser(user); setEditing(false); void queryClient.invalidateQueries({ queryKey: ["me", user.id] }); },
   });
   const preferencesMutation = useMutation({
     mutationFn: () => savePreferences(token!, preferences),
@@ -49,7 +50,7 @@ export function Profile() {
   const profileError = profileQuery.error instanceof Error ? profileQuery.error.message : "";
 
   return <>
-    <PageIntro eyebrow="A LITTLE ABOUT YOU" title="Travel, your way." description="Perbarui akun dan preferensi yang digunakan layanan rekomendasi HalalTrip." />
+    <PageIntro title="Profil dan akun" />
     {profileQuery.isLoading ? <p aria-live="polite">Memuat profil...</p> : profileQuery.isError ? <div className="empty-state"><h3>Profil belum dapat dimuat</h3><p>{profileError}</p><button className="button outline" onClick={() => void profileQuery.refetch()}>Coba lagi</button></div> : <div className="profile-layout">
       <aside className="profile-card">
         <div className="profile-avatar">{(sessionUser?.name ?? name).slice(0, 1).toUpperCase()}</div>
@@ -58,15 +59,15 @@ export function Profile() {
       </aside>
       <div className="profile-preferences">
         <section>
-          <div className="eyebrow">ACCOUNT</div><h2>Informasi akun</h2>
-          <label className="form-label">Nama<input className="form-input" value={name} onChange={(event) => setName(event.target.value)} maxLength={100} /></label>
-          <label className="form-label">Email<input className="form-input" type="email" value={email} onChange={(event) => setEmail(event.target.value)} maxLength={254} /></label>
-          <button className="button primary" disabled={profileMutation.isPending || !name.trim() || !email.includes("@")} onClick={() => profileMutation.mutate()}>{profileMutation.isPending ? "Menyimpan..." : "Simpan profil"}</button>
+          <div className="profile-section-head"><h2>Informasi akun</h2>{!editing && <button className="button outline" onClick={() => { setName(profileQuery.data?.name ?? sessionUser?.name ?? ""); setEmail(profileQuery.data?.email ?? sessionUser?.email ?? ""); setEditing(true); }}>Edit profil</button>}</div>
+          <label className="form-label">Nama<input className="form-input" value={editing ? name : profileQuery.data?.name ?? sessionUser?.name ?? ""} disabled={!editing} onChange={(event) => setName(event.target.value)} maxLength={100} /></label>
+          <label className="form-label">Email<input className="form-input" type="email" value={editing ? email : profileQuery.data?.email ?? sessionUser?.email ?? ""} disabled={!editing} onChange={(event) => setEmail(event.target.value)} maxLength={254} /></label>
+          {editing && <div className="profile-form-actions"><button className="button primary" disabled={profileMutation.isPending || !name.trim() || !email.includes("@")} onClick={() => profileMutation.mutate()}>{profileMutation.isPending ? "Menyimpan..." : "Simpan profil"}</button><button className="button outline" type="button" onClick={() => { setEditing(false); setName(profileQuery.data?.name ?? ""); setEmail(profileQuery.data?.email ?? ""); }}>Batal</button></div>}
           {profileMutation.isError && <p className="error-text" role="alert">{profileMutation.error.message}</p>}
           {profileMutation.isSuccess && <p role="status">Profil berhasil diperbarui.</p>}
         </section>
         <section>
-          <div className="eyebrow">WHAT MATTERS MOST</div><h2>Minat perjalanan</h2>
+          <h2>Preferensi perjalanan</h2>
           {preferencesMissing && <p>Preferensi belum tersimpan. Pilih setidaknya satu minat lalu simpan.</p>}
           {preferencesQuery.isError && !preferencesMissing && <div className="error-text">{preferencesQuery.error.message} <button className="button outline" onClick={() => void preferencesQuery.refetch()}>Coba lagi</button></div>}
           <div className="preference-options">{interests.map(({ id, label }) => <label className="choice" key={id}><input type="checkbox" checked={preferences.interests.includes(id)} onChange={(event) => setPreferencesDraft({ ...preferences, interests: event.target.checked ? [...preferences.interests, id] : preferences.interests.filter((item) => item !== id) })} /><span>{label}</span></label>)}</div>
@@ -76,7 +77,6 @@ export function Profile() {
           {preferencesMutation.isError && <p className="error-text" role="alert">{preferencesMutation.error.message}</p>}
           {preferencesMutation.isSuccess && <p role="status">Preferensi tersimpan.</p>}
         </section>
-        <p>Access token hanya disimpan sementara di memori browser. Muat ulang halaman akan mengakhiri sesi; backend saat ini belum mengeluarkan cookie HttpOnly.</p>
         <Link href="/trips" className="text-link">Lihat perjalanan saya</Link>
       </div>
     </div>}

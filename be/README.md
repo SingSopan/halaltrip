@@ -85,12 +85,12 @@ Contoh response sukses diteruskan tanpa perubahan, misalnya `{"recommendations":
 
 Backend meneruskan hanya endpoint berikut: `GET /health`, `POST /recommend/cities`, `POST /recommend/destinations`, dan `GET`, `POST`, `PUT`, `DELETE /destinations` (dengan `/{id}` untuk operasi satu destinasi). Kontrak payload dan response provider dipertahankan. Backend tidak mengklaim endpoint hotel, restoran, masjid, transportasi, atau itinerary.
 
-Base URL default provider adalah `https://travel-recommendation-api-production-75f5.up.railway.app`; ubah melalui environment:
+Atur base URL provider melalui environment:
 
-    TRAVEL_RECOMMENDATION_API_URL=https://travel-recommendation-api-production-75f5.up.railway.app
+    TRAVEL_API=https://your-travel-api.example
     HTTP_CLIENT_TIMEOUT=15s
 
-Swagger provider: [https://travel-recommendation-api-production-75f5.up.railway.app/docs](https://travel-recommendation-api-production-75f5.up.railway.app/docs). Endpoint internal memakai prefix `/api/v1`, sedangkan endpoint eksternal tidak memakai prefix tersebut.
+Jika provider menyediakan Swagger, buka `$TRAVEL_API/docs`. Endpoint internal memakai prefix `/api/v1`, sedangkan endpoint eksternal tidak memakai prefix tersebut.
 
 ## Format error dan verifikasi
 
@@ -111,7 +111,7 @@ Susunan kode utama:
 - `internal/recommendation`, `travelprovider`: request rekomendasi dan proxy provider eksternal.
 - `migrations`: skema database berurutan; `docs/openapi.yaml` adalah kontrak OpenAPI 3.1.
 
-Konfigurasi wajib adalah `DATABASE_URL` dan `JWT_SECRET` (minimal 32 karakter acak). `JWT_ACCESS_TOKEN_TTL` default `1h`; `JWT_ISSUER` dan `JWT_AUDIENCE` opsional di kode, tetapi contoh konfigurasi mengisinya agar validasi token membatasi penerbit dan API penerima yang diharapkan. Gunakan nilai audience yang konsisten dengan API ini pada semua instance backend. `CORS_ALLOWED_ORIGINS` default `http://localhost:3000`; `HTTP_CLIENT_TIMEOUT` default `15s`; `TRAVEL_RECOMMENDATION_API_URL` menunjuk provider eksternal. Jangan menyimpan secret production ke Git.
+Konfigurasi wajib adalah `DATABASE_URL`, `TRAVEL_API` (base URL provider eksternal), dan `JWT_SECRET` (minimal 32 karakter acak). `JWT_ACCESS_TOKEN_TTL` default `1h`; `JWT_ISSUER` dan `JWT_AUDIENCE` opsional di kode, tetapi contoh konfigurasi mengisinya agar validasi token membatasi penerbit dan API penerima yang diharapkan. Gunakan nilai audience yang konsisten dengan API ini pada semua instance backend. `CORS_ALLOWED_ORIGINS` default `http://localhost:3000`; `HTTP_CLIENT_TIMEOUT` default `15s`. Jangan menyimpan secret production ke Git.
 
 Untuk frontend lokal, set `NEXT_PUBLIC_API_BASE_URL=http://localhost:8080/api/v1`. Health endpoint berada di root server (`/health`, `/health/ready`), di luar prefix API.
 

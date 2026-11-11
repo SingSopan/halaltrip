@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { ArrowLeft, MapPin } from "lucide-react";
 import { LoadingState } from "@/components/common";
 import { SavePlaceButton } from "@/components/common/SavePlaceButton";
@@ -12,6 +14,8 @@ import { NotFoundPage as NotFound } from "./NotFoundPage";
 const validKinds: PlaceKind[] = ["destinations", "restaurants", "hotels", "mosques"];
 
 export function Detail({ kind, slug }: { kind: string; slug: string }) {
+  const router = useRouter();
+  const [failedImage, setFailedImage] = useState<string | null>(null);
   const validKind = validKinds.includes(kind as PlaceKind) ? kind as PlaceKind : undefined;
   const query = useQuery({ queryKey: ["place", kind, slug], queryFn: () => getPlaceByKind(validKind!, slug), enabled: Boolean(validKind && slug) });
   if (!validKind) return <NotFound />;
@@ -20,17 +24,18 @@ export function Detail({ kind, slug }: { kind: string; slug: string }) {
   const place = query.data;
   if (!place) return <NotFound />;
   const safeImage = place.image && (/^https?:\/\//i.test(place.image) || place.image.startsWith("/")) ? place.image : undefined;
+  const showImage = safeImage && failedImage !== safeImage;
 
   return <>
     <Link href={`/${kind}`} className="back-link"><ArrowLeft size={15} /> Semua {kind}</Link>
-    <section className={`detail-hero ${safeImage ? "has-image" : ""}`}>
+    <section className={`detail-hero ${showImage ? "has-image" : ""}`}>
       {/* Image hosts are supplied by the backend catalog, so keep rendering independent of a build-time host allowlist. */}
-      {safeImage && <img className="detail-background" src={safeImage} alt="" />}
+      {showImage && <img className="detail-background" src={safeImage} alt="" onError={() => setFailedImage(safeImage)} />}
       <div className="detail-overlay" />
       <div className="detail-hero-content"><div className="eyebrow light">{[place.city, place.country].filter(Boolean).join(" · ") || place.category}</div><h1>{place.name}</h1>{place.address && <p><MapPin size={16} /> {place.address}</p>}</div>
     </section>
-    <div className="detail-actions"><SavePlaceButton place={place} /><Link className="button primary" href="/planner">Rencanakan perjalanan</Link></div>
-    <div className="detail-grid"><main className="detail-main">
+    <div className="detail-actions"><SavePlaceButton place={place} /><button className="button primary" onClick={() => { sessionStorage.setItem("halaltrip-planner-selected-place", JSON.stringify(place)); router.push("/planner?city=" + encodeURIComponent(place.city)); }}>Rencanakan kunjungan</button></div>
+    <div className="detail-grid"><div className="detail-main">
       {place.description && <section className="content-section"><div className="eyebrow">TENTANG TEMPAT INI</div><h2>{place.name}</h2><p>{place.description}</p></section>}
       {place.image_attribution && <p className="image-credit">Kredit foto: {place.image_attribution}{place.image_license_url && <> · <a href={place.image_license_url} target="_blank" rel="noreferrer">Lihat lisensi</a></>}</p>}
       <section className="content-section"><h2>Detail tempat</h2>
@@ -45,6 +50,6 @@ export function Detail({ kind, slug }: { kind: string; slug: string }) {
         {place.facilities?.length ? <div><h3>Fasilitas</h3><ul>{place.facilities.map((facility) => <li key={facility}>{facility}</li>)}</ul></div> : null}
         {place.muslim_friendly_features?.length ? <div><h3>Fitur ramah Muslim</h3><ul>{place.muslim_friendly_features.map((feature) => <li key={feature.name}>{feature.name}{feature.verified ? " · Terverifikasi" : ""}{feature.verification_note ? ` — ${feature.verification_note}` : ""}</li>)}</ul></div> : null}
       </section>
-    </main></div>
+    </div></div>
   </>;
 }

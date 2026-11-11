@@ -6,9 +6,10 @@ func TestLoadDefaultsAndRequiredDatabase(t *testing.T) {
 	t.Setenv("APP_PORT", "8080")
 	t.Setenv("DATABASE_URL", "postgres://postgres:postgres@localhost:5432/halaltrip?sslmode=disable")
 	t.Setenv("JWT_SECRET", "01234567890123456789012345678901")
-	for _, key := range []string{"APP_ENV", "APP_BASE_URL", "CORS_ALLOWED_ORIGINS", "HTTP_CLIENT_TIMEOUT", "TRAVEL_RECOMMENDATION_API_URL", "JWT_ACCESS_TOKEN_TTL", "JWT_ISSUER", "JWT_AUDIENCE"} {
+	for _, key := range []string{"APP_ENV", "APP_BASE_URL", "CORS_ALLOWED_ORIGINS", "HTTP_CLIENT_TIMEOUT", "JWT_ACCESS_TOKEN_TTL", "JWT_ISSUER", "JWT_AUDIENCE"} {
 		t.Setenv(key, "")
 	}
+	t.Setenv("TRAVEL_API", "https://provider.example")
 	cfg, err := Load()
 	if err != nil {
 		t.Fatalf("Load() error = %v", err)
@@ -19,8 +20,17 @@ func TestLoadDefaultsAndRequiredDatabase(t *testing.T) {
 	if cfg.JWTAccessTokenTTL.String() != "1h0m0s" {
 		t.Fatalf("unexpected JWT token lifetime: %s", cfg.JWTAccessTokenTTL)
 	}
-	if cfg.TravelRecommendationAPIURL != "https://travel-recommendation-api-production-75f5.up.railway.app" {
+	if cfg.TravelRecommendationAPIURL != "https://provider.example" {
 		t.Fatalf("unexpected provider URL: %s", cfg.TravelRecommendationAPIURL)
+	}
+}
+
+func TestLoadRequiresTravelAPI(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://postgres:postgres@localhost:5432/halaltrip")
+	t.Setenv("JWT_SECRET", "01234567890123456789012345678901")
+	t.Setenv("TRAVEL_API", "")
+	if _, err := Load(); err == nil {
+		t.Fatal("Load() should reject an empty TRAVEL_API")
 	}
 }
 
@@ -37,10 +47,10 @@ func TestLoadRejectsWeakJWTSecretAndInvalidTokenLifetime(t *testing.T) {
 	}
 }
 
-func TestLoadUsesTravelRecommendationAPIURL(t *testing.T) {
+func TestLoadUsesTravelAPI(t *testing.T) {
 	t.Setenv("DATABASE_URL", "postgres://postgres:postgres@localhost:5432/halaltrip")
 	t.Setenv("JWT_SECRET", "01234567890123456789012345678901")
-	t.Setenv("TRAVEL_RECOMMENDATION_API_URL", "http://localhost:9000/")
+	t.Setenv("TRAVEL_API", "http://localhost:9000/")
 	cfg, err := Load()
 	if err != nil {
 		t.Fatal(err)
@@ -50,10 +60,10 @@ func TestLoadUsesTravelRecommendationAPIURL(t *testing.T) {
 	}
 }
 
-func TestLoadRejectsInvalidTravelRecommendationAPIURL(t *testing.T) {
+func TestLoadRejectsInvalidTravelAPI(t *testing.T) {
 	t.Setenv("DATABASE_URL", "postgres://postgres:postgres@localhost:5432/halaltrip")
 	t.Setenv("JWT_SECRET", "01234567890123456789012345678901")
-	t.Setenv("TRAVEL_RECOMMENDATION_API_URL", "file:///tmp/provider")
+	t.Setenv("TRAVEL_API", "file:///tmp/provider")
 	if _, err := Load(); err == nil {
 		t.Fatal("Load() should reject a non-http provider URL")
 	}

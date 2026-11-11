@@ -1,17 +1,20 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import "./integration.css";
+import "./modern.css";
+import "./redesign.css";
+import "./experience.css";
 import { Providers } from "@/components/providers";
 
 export const metadata: Metadata = {
-  title: "HalalTrip | Muslim-Friendly Travel Planner",
-  description: "Discover Muslim-friendly destinations, halal food, prayer facilities, and plan your perfect trip.",
-  openGraph: { title: "HalalTrip | Travel the World, Stay Halal.", description: "Discover and plan Muslim-friendly trips around the world." },
+  title: "HalalTrip | Rencanakan Perjalanan Ramah Muslim",
+  description: "Temukan destinasi, restoran, hotel, dan tempat salat untuk rencana perjalanan Anda.",
+  openGraph: { title: "HalalTrip | Rencanakan Perjalanan Ramah Muslim", description: "Jelajahi tempat dan susun perjalanan ramah Muslim." },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className="h-full antialiased">
+    <html lang="id" className="h-full antialiased" data-scroll-behavior="smooth">
       <body className="min-h-full flex flex-col"><Providers>{children}</Providers></body>
     </html>
   );

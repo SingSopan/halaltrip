@@ -7,7 +7,7 @@ type SearchBarProps = {
 };
 
 export function SearchBar({
-  placeholder = "Search destinations, food, stays...",
+  placeholder = "Cari destinasi, restoran, atau hotel...",
   value = "",
   onChange,
 }: SearchBarProps) {
@@ -20,7 +20,6 @@ export function SearchBar({
         placeholder={placeholder}
         aria-label={placeholder}
       />
-      {!value && <kbd>⌘ K</kbd>}
     </label>
   );
 }

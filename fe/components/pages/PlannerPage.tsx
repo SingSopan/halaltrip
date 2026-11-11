@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, MapPin, Sparkles, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, ChevronDown, MapPin, Sparkles, Trash2 } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createItineraryItem, createTrip, getDestinations, getHotels, getMosques, getRestaurants, recommendDestinations } from "@/src/services";
 import { normalizeProviderDestination, type RecommendationInput } from "@/src/services/recommendations";
@@ -31,6 +31,13 @@ function dateOffset(days: number) {
   return date.toISOString().slice(0, 10);
 }
 
+function placeIdentity(place: Place) {
+  const identity = place.id.trim()
+    ? ["id", place.id.trim()]
+    : ["name", place.name.trim().toLocaleLowerCase(), place.city.trim().toLocaleLowerCase()];
+  return JSON.stringify([place.category, ...identity]);
+}
+
 export function Planner({ initial }: { initial?: { city?: string; startDate?: string; endDate?: string; travelType?: string } }) {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -38,13 +45,15 @@ export function Planner({ initial }: { initial?: { city?: string; startDate?: st
   const user = useAuthStore((state) => state.user);
   const [step, setStep] = useState(1);
   const [city, setCity] = useState(initial?.city || "");
+  const [cityPickerOpen, setCityPickerOpen] = useState(false);
+  const [activeCityIndex, setActiveCityIndex] = useState(0);
   const [title, setTitle] = useState("");
   const [startDate, setStartDate] = useState(initial?.startDate || dateOffset(7));
   const [endDate, setEndDate] = useState(initial?.endDate || dateOffset(9));
   const [origin, setOrigin] = useState("");
   const [travelType, setTravelType] = useState<TravelType>(initial?.travelType && travelTypes.includes(initial.travelType as TravelType) ? initial.travelType as TravelType : "Solo");
   const [activity, setActivity] = useState<Activity>("Exploration");
-  const [interestsSelected, setInterestsSelected] = useState<Interest[]>(["culture", "culinary", "history"]);
+  const [interestsSelected, setInterestsSelected] = useState<Interest[]>([]);
   const [budget, setBudget] = useState("Moderate");
   const [transport, setTransport] = useState("Public transport");
   const [catalog, setCatalog] = useState<Place[]>([]);
@@ -61,6 +70,13 @@ export function Planner({ initial }: { initial?: { city?: string; startDate?: st
     ...(cityCatalogQuery.data ?? []).map((place) => place.city.trim()).filter(Boolean),
     initial?.city?.trim() ?? "",
   ])).filter(Boolean).sort((left, right) => left === (initial?.city ?? "") ? -1 : right === (initial?.city ?? "") ? 1 : left.localeCompare(right)), [cityCatalogQuery.data, initial?.city]);
+  const filteredCityOptions = useMemo(() => cityOptions.filter((option) => option.toLowerCase().includes(city.trim().toLowerCase())), [cityOptions, city]);
+
+  function selectCity(option: string) {
+    setCity(option);
+    setCityPickerOpen(false);
+    setActiveCityIndex(0);
+  }
 
   const days = useMemo(() => {
     if (!startDate || !endDate || endDate < startDate) return [];
@@ -96,7 +112,13 @@ export function Planner({ initial }: { initial?: { city?: string; startDate?: st
         : [];
       const localPlaces = [destinationResult, restaurantResult, hotelResult, mosqueResult]
         .flatMap((result) => result.status === "fulfilled" ? result.value : []);
-      const places = [...recommendations, ...localPlaces];
+      const uniquePlaces = new Map<string, Place>();
+      for (const place of [...recommendations, ...localPlaces]) {
+        const identity = placeIdentity(place);
+        const existing = uniquePlaces.get(identity);
+        uniquePlaces.set(identity, existing ? { ...place, ...existing } : place);
+      }
+      const places = [...uniquePlaces.values()];
       if (!places.length) {
         const error = [destinationResult, restaurantResult, hotelResult, mosqueResult, recommendationResult]
           .find((result) => result.status === "rejected");
@@ -125,7 +147,7 @@ export function Planner({ initial }: { initial?: { city?: string; startDate?: st
         add(restaurants[day], day, "13:00", "14:00");
       }
       if (!stops.length) {
-        setFormError(`Belum ada data tempat untuk ${city}. Coba kota Jakarta atau tambahkan katalog tempat terlebih dahulu.`);
+        setFormError(`Belum ada rekomendasi untuk ${city}. Coba pilih kota lain.`);
         return;
       }
       setDraft(stops);
@@ -176,7 +198,7 @@ export function Planner({ initial }: { initial?: { city?: string; startDate?: st
     setDraft((current) => current.map((stop, currentIndex) => currentIndex === index ? { ...stop, ...changes } : stop));
   }
   function addPlace(placeId: string) {
-    const place = catalog.find((item) => `${item.category}:${item.id || item.name}` === placeId);
+    const place = catalog.find((item) => placeIdentity(item) === placeId);
     if (place && !draft.some((stop) => stop.place.name === place.name)) {
       setDraft((current) => [...current, { key: `${place.category}:${place.id || place.name}:${Date.now()}`, place, date: days[0] || startDate, start: "15:00", end: "16:00" }]);
     }
@@ -200,19 +222,19 @@ export function Planner({ initial }: { initial?: { city?: string; startDate?: st
 
   return <div className="planner-layout"><div className="planner-main">
     <Link href="/" className="back-link"><ArrowLeft size={15} /> Kembali ke beranda</Link>
-    <div className="eyebrow">RENCANA PERJALANAN YANG BISA DISESUAIKAN</div><h1>Susun perjalanan Anda.</h1>
-    <p className="planner-intro">Pilih kota dan preferensi. HalalTrip menyusun beberapa tempat dari katalog yang tersedia, lalu Anda dapat mengubah urutan, waktu, atau tempatnya.</p>
+    <h1>Susun perjalanan Anda.</h1>
+    <p className="planner-intro">Pilih tujuan dan gaya perjalanan. Kami akan menyiapkan rencana yang bisa Anda sesuaikan.</p>
     <div className="stepper" aria-label="Langkah trip planner">{steps.map((label, index) => <div key={label} className={step === index + 1 ? "step active" : step > index + 1 ? "step done" : "step"}><span>{step > index + 1 ? <Check size={13} /> : index + 1}</span><small>{label}</small></div>)}</div>
 
-    {step === 1 && <section className="planner-form-panel"><div className="planner-question"><span>LANGKAH 1</span><h2>Mau ke kota mana?</h2><p>Pilih tujuan dahulu. Pilihan kota berasal dari katalog destinasi dan daftar kota populer.</p></div><label className="form-label">Kota tujuan<select className="form-input" value={city} onChange={(event) => setCity(event.target.value)}>{cityOptions.map((option) => <option key={option} value={option}>{option}</option>)}</select></label>{cityCatalogQuery.isError && <p className="api-message">Katalog kota belum termuat; pilihan kota umum tetap tersedia. <button className="button outline" onClick={() => void cityCatalogQuery.refetch()}>Coba lagi</button></p>}<label className="form-label">Nama perjalanan<input className="form-input" value={title} maxLength={160} onChange={(event) => setTitle(event.target.value)} placeholder={`Perjalanan ${city}`} /></label><div className="planner-nav"><span /><button className="button primary" disabled={!city} onClick={() => { setFormError(""); setStep(2); }}>Lanjut ke preferensi <ArrowRight size={15} /></button></div></section>}
+    {step === 1 && <section className="planner-form-panel"><div className="planner-question"><span>LANGKAH 1</span><h2>Mau ke kota mana?</h2></div><div className="planner-city-field"><label className="form-label" htmlFor="planner-city">Kota tujuan</label><div className="city-picker" onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setCityPickerOpen(false); }}><div className="city-picker-field"><input id="planner-city" type="text" role="combobox" aria-autocomplete="list" aria-expanded={cityPickerOpen} aria-controls="planner-city-options" aria-activedescendant={cityPickerOpen && filteredCityOptions[activeCityIndex] ? `planner-city-option-${activeCityIndex}` : undefined} autoComplete="off" value={city} placeholder="Ketik atau pilih kota tujuan" onChange={(event) => { setCity(event.target.value); setCityPickerOpen(true); setActiveCityIndex(0); }} onKeyDown={(event) => { if (event.key === "ArrowDown") { event.preventDefault(); if (!cityPickerOpen) { setCityPickerOpen(true); setActiveCityIndex(0); } else setActiveCityIndex((current) => Math.min(current + 1, Math.max(filteredCityOptions.length - 1, 0))); } else if (event.key === "ArrowUp") { event.preventDefault(); if (!cityPickerOpen) { setCityPickerOpen(true); setActiveCityIndex(0); } else setActiveCityIndex((current) => Math.max(current - 1, 0)); } else if (event.key === "Enter" && cityPickerOpen && filteredCityOptions[activeCityIndex]) { event.preventDefault(); selectCity(filteredCityOptions[activeCityIndex]); } else if (event.key === "Escape") { setCityPickerOpen(false); } }} /><button type="button" aria-label={cityPickerOpen ? "Tutup pilihan kota" : "Tampilkan pilihan kota"} aria-expanded={cityPickerOpen} onClick={() => { setCityPickerOpen((open) => !open); setActiveCityIndex(0); }}><ChevronDown size={18} /></button></div>{cityPickerOpen && <ul id="planner-city-options" className="city-picker-options" role="listbox">{filteredCityOptions.length ? filteredCityOptions.map((option, index) => <li key={option} id={`planner-city-option-${index}`} role="option" aria-selected={activeCityIndex === index}><button type="button" tabIndex={-1} onMouseDown={(event) => event.preventDefault()} onClick={() => selectCity(option)}>{option}</button></li>) : <li className="city-picker-empty" role="presentation">Tidak ada pilihan yang cocok</li>}</ul>}</div></div>{cityCatalogQuery.isError && <p className="api-message">Kota belum dapat dimuat. Pilihan populer tetap tersedia. <button className="button outline" onClick={() => void cityCatalogQuery.refetch()}>Coba lagi</button></p>}<label className="form-label">Nama perjalanan<input className="form-input" value={title} maxLength={160} onChange={(event) => setTitle(event.target.value)} placeholder={city ? `Perjalanan ${city}` : "Contoh: Liburan akhir pekan"} /></label><div className="planner-nav"><span /><button className="button primary" disabled={!city.trim()} onClick={() => { setFormError(""); setStep(2); }}>Lanjut ke preferensi <ArrowRight size={15} /></button></div></section>}
 
-    {step === 2 && <section className="planner-form-panel"><div className="planner-question"><span>LANGKAH 2</span><h2>Apa preferensi perjalanan Anda?</h2><p>Preferensi ini akan dikirim ke API rekomendasi destinasi di {city}.</p></div><fieldset className="recommend-fieldset"><legend>Minat perjalanan</legend><div className="preference-options">{interests.map((option) => <label className="choice" key={option.value}><input type="checkbox" checked={interestsSelected.includes(option.value)} onChange={(event) => setInterestsSelected((current) => event.target.checked ? [...current, option.value] : current.filter((value) => value !== option.value))} /><span>{option.label}</span></label>)}</div></fieldset><div className="form-two"><label className="form-label">Aktivitas<select className="form-input" value={activity} onChange={(event) => setActivity(event.target.value as Activity)}>{activities.map((option) => <option key={option} value={option}>{option}</option>)}</select></label><label className="form-label">Tipe perjalanan<select className="form-input" value={travelType} onChange={(event) => setTravelType(event.target.value as TravelType)}>{travelTypes.map((type) => <option key={type} value={type}>{type}</option>)}</select></label></div><div className="planner-nav"><button className="button outline" onClick={() => setStep(1)}><ArrowLeft size={15} /> Ubah kota</button><button className="button primary" disabled={!interestsSelected.length} onClick={() => { setFormError(""); setStep(3); }}>Lanjutkan <ArrowRight size={15} /></button></div></section>}
+    {step === 2 && <section className="planner-form-panel"><div className="planner-question"><span>LANGKAH 2</span><h2>Apa yang Anda sukai?</h2><p>Pilih minat untuk perjalanan Anda ke {city}.</p></div><fieldset className="recommend-fieldset"><legend>Minat perjalanan</legend><div className="preference-options">{interests.map((option) => <label className="choice" key={option.value}><input type="checkbox" checked={interestsSelected.includes(option.value)} onChange={(event) => setInterestsSelected((current) => event.target.checked ? [...current, option.value] : current.filter((value) => value !== option.value))} /><span>{option.label}</span></label>)}</div></fieldset><div className="form-two"><label className="form-label">Aktivitas<select className="form-input" value={activity} onChange={(event) => setActivity(event.target.value as Activity)}>{activities.map((option) => <option key={option} value={option}>{option}</option>)}</select></label><label className="form-label">Tipe perjalanan<select className="form-input" value={travelType} onChange={(event) => setTravelType(event.target.value as TravelType)}>{travelTypes.map((type) => <option key={type} value={type}>{type}</option>)}</select></label></div><div className="planner-nav"><button className="button outline" onClick={() => setStep(1)}><ArrowLeft size={15} /> Ubah kota</button><button className="button primary" disabled={!interestsSelected.length} onClick={() => { setFormError(""); setStep(3); }}>Lanjutkan <ArrowRight size={15} /></button></div></section>}
 
     {step === 3 && <section className="planner-form-panel"><div className="planner-question"><span>LANGKAH 3</span><h2>Kapan Anda bepergian?</h2><p>Itinerary otomatis akan mengikuti tanggal ini dan dapat diedit.</p></div><div className="form-two"><label className="form-label">Tanggal mulai<input className="form-input" type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} /></label><label className="form-label">Tanggal selesai<input className="form-input" type="date" min={startDate} value={endDate} onChange={(event) => setEndDate(event.target.value)} /></label></div><label className="form-label">Kota asal<input className="form-input" value={origin} onChange={(event) => setOrigin(event.target.value)} placeholder="Opsional" /></label><div className="planner-nav"><button className="button outline" onClick={() => setStep(2)}><ArrowLeft size={15} /> Kembali</button><button className="button primary" onClick={() => setStep(4)}>Lanjutkan <ArrowRight size={15} /></button></div></section>}
 
-    {step === 4 && <section className="planner-form-panel"><div className="planner-question"><span>LANGKAH 4</span><h2>Atur anggaran perjalanan</h2><p>Anggaran menjadi konteks saat Anda meninjau rencana dan memilih tempat.</p></div><label className="form-label">Kisaran anggaran<select className="form-input" value={budget} onChange={(event) => setBudget(event.target.value)}><option value="Budget">Hemat</option><option value="Moderate">Menengah</option><option value="Comfortable">Nyaman</option><option value="Luxury">Premium</option></select></label><div className="planner-nav"><button className="button outline" onClick={() => setStep(3)}><ArrowLeft size={15} /> Kembali</button><button className="button primary" onClick={() => setStep(5)}>Lanjutkan <ArrowRight size={15} /></button></div></section>}
+    {step === 4 && <section className="planner-form-panel"><div className="planner-question"><span>LANGKAH 4</span><h2>Atur anggaran perjalanan</h2></div><label className="form-label">Kisaran anggaran<select className="form-input" value={budget} onChange={(event) => setBudget(event.target.value)}><option value="Budget">Hemat</option><option value="Moderate">Menengah</option><option value="Comfortable">Nyaman</option><option value="Luxury">Premium</option></select></label><div className="planner-nav"><button className="button outline" onClick={() => setStep(3)}><ArrowLeft size={15} /> Kembali</button><button className="button primary" onClick={() => setStep(5)}>Lanjutkan <ArrowRight size={15} /></button></div></section>}
 
-    {step === 5 && <section className="planner-form-panel"><div className="planner-question"><span>LANGKAH 5</span><h2>Bagaimana Anda ingin berkeliling?</h2><p>Destinasi rekomendasi dan tempat lokal kota {city} akan dipakai sebagai draf itinerary.</p></div><label className="form-label">Transportasi<select className="form-input" value={transport} onChange={(event) => setTransport(event.target.value)}>{["Public transport", "Walking", "Car", "Ride-hailing", "Flexible"].map((option) => <option key={option}>{option}</option>)}</select></label><p className="planner-note"><MapPin size={15} /> Rekomendasi destinasi menggunakan API sesuai kota dan preferensi Anda. Restoran, hotel, dan masjid berasal dari katalog HalalTrip.</p>{(formError || generateMutation.error) && <p className="error-text" role="alert">{formError || generateMutation.error?.message}</p>}<div className="planner-nav"><button className="button outline" onClick={() => setStep(4)}><ArrowLeft size={15} /> Kembali</button><button className="button primary" disabled={generateMutation.isPending} onClick={generate}>{generateMutation.isPending ? "Menyusun rencana..." : "Buat itinerary otomatis"} <Sparkles size={15} /></button></div></section>}
+    {step === 5 && <section className="planner-form-panel"><div className="planner-question"><span>LANGKAH 5</span><h2>Bagaimana Anda ingin berkeliling?</h2></div><label className="form-label">Transportasi<select className="form-input" value={transport} onChange={(event) => setTransport(event.target.value)}>{["Public transport", "Walking", "Car", "Ride-hailing", "Flexible"].map((option) => <option key={option}>{option}</option>)}</select></label>{(formError || generateMutation.error) && <p className="error-text" role="alert">{formError || "Rencana belum dapat dibuat. Periksa koneksi, lalu coba lagi."}</p>}<div className="planner-nav"><button className="button outline" onClick={() => setStep(4)}><ArrowLeft size={15} /> Kembali</button><button className="button primary" disabled={generateMutation.isPending} onClick={generate}>{generateMutation.isPending ? "Menyusun rencana..." : "Buat itinerary otomatis"} <Sparkles size={15} /></button></div></section>}
 
     {step === 6 && <section className="planner-form-panel"><div className="planner-question"><span>LANGKAH 6 · DRAF ANDA</span><h2>Itinerary {city}</h2><p>Ubah tempat, hari, dan waktu; gunakan panah untuk mengatur urutan.</p></div>
 
@@ -221,11 +243,11 @@ export function Planner({ initial }: { initial?: { city?: string; startDate?: st
         <div className="planner-stop-content"><span className="eyebrow">{stop.place.category.toUpperCase()}</span><strong>{stop.place.name}</strong><p>{stop.place.description || stop.place.address || `${stop.place.city}, ${stop.place.country}`}</p><div className="planner-stop-edit"><label>Tanggal<input type="date" min={startDate} max={endDate} value={stop.date} onChange={(event) => updateStop(index, { date: event.target.value })} /></label><label>Mulai<input type="time" value={stop.start} onChange={(event) => updateStop(index, { start: event.target.value })} /></label><label>Selesai<input type="time" value={stop.end} onChange={(event) => updateStop(index, { end: event.target.value })} /></label></div></div>
         <div className="planner-stop-actions"><button aria-label="Pindah ke atas" disabled={index === 0} onClick={() => moveStop(index, -1)}><ArrowUp size={15} /></button><button aria-label="Pindah ke bawah" disabled={index === draft.length - 1} onClick={() => moveStop(index, 1)}><ArrowDown size={15} /></button><button aria-label={`Hapus ${stop.place.name}`} onClick={() => setDraft((current) => current.filter((item) => item.key !== stop.key))}><Trash2 size={15} /></button></div>
       </article>; })}{stops.length === 0 && <p className="planner-day-empty">Belum ada tempat untuk hari ini.</p>}</section>)}
-      {addable.length > 0 && <label className="planner-add-place">Tambahkan tempat<select className="form-input" value="" onChange={(event) => addPlace(event.target.value)}><option value="">Pilih tempat dari katalog</option>{addable.map((place, index) => <option key={`${place.category}:${place.id || index}`} value={`${place.category}:${place.id || place.name}`}>{place.name} · {place.category}</option>)}</select></label>}
-      {!token && <p>Masuk untuk menyimpan itinerary ini ke akun Anda. Draf ini tersedia selama halaman tetap terbuka.</p>}
-      {(formError || saveMutation.error) && <p className="error-text" role="alert">{formError || saveMutation.error?.message}</p>}
+      {addable.length > 0 && <label className="planner-add-place">Tambahkan tempat<select className="form-input" value="" onChange={(event) => addPlace(event.target.value)}><option value="">Pilih tempat</option>{addable.map((place) => <option key={placeIdentity(place)} value={placeIdentity(place)}>{place.name} · {place.category}</option>)}</select></label>}
+      {!token && <p>Masuk untuk menyimpan rencana ini ke akun Anda.</p>}
+      {(formError || saveMutation.error) && <p className="error-text" role="alert">{formError || "Perjalanan belum dapat disimpan. Coba lagi sebentar."}</p>}
       <div className="planner-nav"><button className="button outline" onClick={() => setStep(5)}><ArrowLeft size={15} /> Kembali</button><button className="button primary" disabled={saveMutation.isPending || !draft.length} onClick={save}>{saveMutation.isPending ? "Menyimpan itinerary..." : token ? "Simpan perjalanan" : "Masuk untuk menyimpan"} <ArrowRight size={15} /></button></div>
     </section>}
-    <p className="planner-footnote">Perkiraan itinerary memakai data katalog tempat. Periksa kembali jam buka dan perjalanan sebelum berangkat.</p>
+    <p className="planner-footnote">Pastikan kembali jam buka dan waktu perjalanan sebelum berangkat.</p>
   </div><aside className="planner-aside"><div className="aside-card"><span className="eyebrow">RINGKASAN</span><h3>{city || "Pilih kota"}</h3><p>{title || `Perjalanan ${city}`}</p><p>{startDate} — {endDate}</p><p>{travelType} · {activity}</p><p>Anggaran: {budget}</p><p>{draft.length} tempat dalam draf</p></div></aside></div>;
 }

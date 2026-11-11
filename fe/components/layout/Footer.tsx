@@ -4,8 +4,7 @@ export function Footer() {
   return (
     <footer className="footer">
       <Brand />
-      <span>Thoughtful journeys, wherever you go.</span>
-      <span>© 2026 HalalTrip</span>
+      <span>© {new Date().getFullYear()} HalalTrip</span>
     </footer>
   );
 }
