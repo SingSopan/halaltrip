@@ -79,6 +79,24 @@ func TestPostgresStoresAgainstMigrations(t *testing.T) {
 	}
 
 	tripStore := trips.NewPostgresStore(app)
+	draft := trips.Trip{Title: "Generated itinerary", StartDate: "2030-05-01", EndDate: "2030-05-02", Status: trips.StatusPlanning}
+	date := draft.StartDate
+	firstStop := trips.Item{Title: "Museum", PlaceType: "destination", ScheduledDate: &date}
+	secondStop := trips.Item{Title: "Edited stop", PlaceType: "custom_activity"}
+	badStop := trips.Item{Title: "Invalid stop", PlaceType: "unknown"}
+	if _, err := tripStore.CreateTrip(ctx, owner.ID, draft, firstStop, badStop); err == nil {
+		t.Fatal("expected invalid itinerary item to roll back the draft")
+	}
+	if existing, err := tripStore.ListTrips(ctx, owner.ID); err != nil || len(existing) != 0 {
+		t.Fatalf("failed draft left trips behind: %v, %v", existing, err)
+	}
+	generated, err := tripStore.CreateTrip(ctx, owner.ID, draft, firstStop, secondStop)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stops, err := tripStore.ListItems(ctx, owner.ID, generated.ID); err != nil || len(stops) != 2 || stops[0].Title != firstStop.Title || stops[1].Title != secondStop.Title {
+		t.Fatalf("saved itinerary = %+v, %v", stops, err)
+	}
 	trip, err := tripStore.CreateTrip(ctx, owner.ID, trips.Trip{Title: "Integration Trip", StartDate: "2030-05-01", EndDate: "2030-05-03", Status: trips.StatusPlanning})
 	if err != nil {
 		t.Fatal(err)
@@ -148,14 +166,8 @@ func applyMigrations(t *testing.T, ctx context.Context, pool *pgxpool.Pool) {
 		}
 		up, _, _ := strings.Cut(string(contents), "-- +goose Down")
 		up = strings.TrimPrefix(up, "-- +goose Up")
-		for _, statement := range strings.Split(up, ";") {
-			statement = strings.TrimSpace(statement)
-			if statement == "" {
-				continue
-			}
-			if _, err := pool.Exec(ctx, statement); err != nil {
-				t.Fatalf("apply %s: %v", name, err)
-			}
+		if _, err := pool.Exec(ctx, up); err != nil {
+			t.Fatalf("apply %s: %v", name, err)
 		}
 	}
 }

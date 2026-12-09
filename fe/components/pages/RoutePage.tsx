@@ -15,12 +15,15 @@ import { AuthPage } from "./AuthPage";
 import { MapPage } from "./MapPage";
 import { NotFoundPage as NotFound } from "./NotFoundPage";
 
-export function RoutePage({ segments, plannerInitial }: { segments: string[]; plannerInitial?: { city?: string; startDate?: string; endDate?: string; travelType?: string } }) {
+export function RoutePage({ segments, plannerInitial, searchQuery }: { segments: string[]; plannerInitial?: { city?: string; startDate?: string; endDate?: string; travelType?: string }; searchQuery?: string }) {
   const pathname = usePathname();
   const previousPath = useRef(pathname);
   useEffect(() => {
     if (previousPath.current === pathname) return;
+    const previousTrip = previousPath.current.match(/^\/(?:itinerary|trips)\/([^/]+)$/)?.[1];
+    const currentTrip = pathname.match(/^\/(?:itinerary|trips)\/([^/]+)$/)?.[1];
     previousPath.current = pathname;
+    if (currentTrip && previousTrip === currentTrip) return;
     window.scrollTo({ top: 0, behavior: "instant" });
   }, [pathname]);
 
@@ -29,19 +32,19 @@ export function RoutePage({ segments, plannerInitial }: { segments: string[]; pl
 
   const renderContent = () => {
     if (["destinations", "restaurants", "hotels", "mosques"].includes(top)) {
-      return slug ? <Detail kind={top} slug={slug} /> : <Listing kind={top} />;
+      return slug ? <Detail kind={top} slug={slug} /> : <Listing kind={top} initialSearch={searchQuery} />;
     }
     if (top === "planner" || (top === "trips" && slug === "new")) {
       return <PlannerV2 initial={plannerInitial} />;
     }
     if (top === "trips" && slug) {
-      return <TripDetail id={slug} />;
+      return <TripDetail key={slug} id={slug} />;
     }
-    if (top === "trips") {
+    if (top === "trips" || (top === "dashboard" && !slug)) {
       return <TripsListV2 />;
     }
     if (top === "itinerary" && slug) {
-      return <Itinerary id={slug} />;
+      return <Itinerary key={slug} id={slug} />;
     }
     if (top === "saved") {
       return <SavedPage />;

@@ -4,6 +4,10 @@ import "./integration.css";
 import "./modern.css";
 import "./redesign.css";
 import "./experience.css";
+import "./travel-refresh.css";
+import "./trip-folio.css";
+import "./home-discovery.css";
+import "./itinerary-cards.css";
 import { Providers } from "@/components/providers";
 
 export const metadata: Metadata = {

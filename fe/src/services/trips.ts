@@ -7,8 +7,19 @@ export async function listTrips(token: string) {
 export async function getTrip(token: string, tripId: string) {
   return (await apiRequest<{ data: Trip }>(`/trips/${encodeURIComponent(tripId)}`, { token })).data;
 }
-export async function createTrip(token: string, input: TripInput) {
-  return (await apiRequest<{ data: Trip }>("/trips", { method: "POST", token, body: input })).data;
+export async function createTrip(token: string, input: TripInput & { itinerary_items?: ItineraryInput[] }) {
+  const response = await apiRequest<{ data: Trip; itinerary_items_saved?: number }>("/trips", { method: "POST", token, body: input });
+  // Older API instances accept extra JSON fields but only create the trip.
+  if (input.itinerary_items?.length && response.itinerary_items_saved === undefined) {
+    try {
+      for (const item of input.itinerary_items) await createItineraryItem(token, response.data.id, item);
+    } catch (cause) {
+      try { await deleteTrip(token, response.data.id); }
+      catch { throw new Error("Sebagian jadwal gagal disimpan. Periksa koleksi perjalanan sebelum mencoba lagi."); }
+      throw cause;
+    }
+  }
+  return response.data;
 }
 export async function updateTrip(token: string, tripId: string, input: TripPatch) {
   return (await apiRequest<{ data: Trip }>(`/trips/${encodeURIComponent(tripId)}`, { method: "PATCH", token, body: input })).data;

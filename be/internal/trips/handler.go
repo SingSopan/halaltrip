@@ -43,16 +43,19 @@ func serviceError(c *gin.Context, err error) {
 }
 
 func (h Handler) CreateTrip(c *gin.Context) {
-	var t Trip
-	if !bind(c, &t) {
+	var input struct {
+		Trip
+		Items []Item `json:"itinerary_items"`
+	}
+	if !bind(c, &input) {
 		return
 	}
-	created, err := h.service.CreateTrip(c.Request.Context(), middleware.UserID(c), t)
+	created, err := h.service.CreateTrip(c.Request.Context(), middleware.UserID(c), input.Trip, input.Items...)
 	if err != nil {
 		serviceError(c, err)
 		return
 	}
-	c.JSON(http.StatusCreated, gin.H{"data": created})
+	c.JSON(http.StatusCreated, gin.H{"data": created, "itinerary_items_saved": len(input.Items)})
 }
 func (h Handler) ListTrips(c *gin.Context) {
 	items, err := h.service.ListTrips(c.Request.Context(), middleware.UserID(c))

@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { ArrowLeft, ArrowRight, CalendarDays, Plus } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { Plus, Trash2 } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { EmptyState } from "@/components/common";
 import { TripCard } from "@/components/trip/TripCard";
@@ -13,7 +13,8 @@ import type { TripStatus } from "@/src/types/api";
 import { tripStatusLabels } from "@/src/lib/trip-status";
 import { PageIntro } from "./PageIntro";
 import { NotFoundPage as NotFound } from "./NotFoundPage";
-import { itineraryPlaceTypeLabels } from "./itinerary-labels";
+import { SavedSchedule } from "@/components/itinerary/SavedSchedule";
+import { TripWorkspace, tripSectionUrl, useTripDay } from "@/components/itinerary/TripWorkspace";
 
 export function TripsPage() {
   const token = useAuthStore((state) => state.token);
@@ -38,15 +39,30 @@ export function TripsPage() {
 
 export function TripDetail({ id }: { id: string }) {
   const router = useRouter();
+  const isEditing = useSearchParams().get("view") === "edit";
+  const [notice, setNotice] = useState("");
   const token = useAuthStore((state) => state.token);
   const user = useAuthStore((state) => state.user);
   const queryClient = useQueryClient();
   const tripQuery = useQuery({ queryKey: ["trip", user?.id, id], queryFn: () => getTrip(token!, id), enabled: Boolean(token && user && id) });
   const itineraryQuery = useQuery({ queryKey: ["itinerary", user?.id, id], queryFn: () => listItinerary(token!, id), enabled: Boolean(token && user && id) });
   const [form, setForm] = useState<{ title: string; start_date: string; end_date: string; origin: string; notes: string; status: TripStatus } | null>(null);
+  const { dates, day, selectDay } = useTripDay(tripQuery.data, itineraryQuery.data ?? []);
+  const original = tripQuery.data;
+  const values = form ?? (original && {
+    title: original.title, start_date: original.start_date, end_date: original.end_date,
+    origin: original.origin || "", notes: original.notes || "", status: original.status,
+  });
+  const dirty = Boolean(original && form && Object.entries(form).some(([key, value]) => value !== (original[key as keyof typeof original] ?? "")));
+  useEffect(() => {
+    if (!dirty || !isEditing) return;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty, isEditing]);
   const updateMutation = useMutation({
-    mutationFn: () => updateTrip(token!, id, form!),
-    onSuccess: async (trip) => { await queryClient.setQueryData(["trip", user?.id, id], trip); await queryClient.invalidateQueries({ queryKey: ["trips", user?.id] }); setForm(null); },
+    mutationFn: () => updateTrip(token!, id, values!),
+    onSuccess: async (trip) => { await queryClient.setQueryData(["trip", user?.id, id], trip); await queryClient.invalidateQueries({ queryKey: ["trips", user?.id] }); setForm(null); setNotice("Perubahan perjalanan disimpan."); router.replace(tripSectionUrl(id, "schedule", day), { scroll: false }); },
   });
   const deleteMutation = useMutation({
     mutationFn: () => removeTrip(token!, id),
@@ -58,25 +74,43 @@ export function TripDetail({ id }: { id: string }) {
   if (tripQuery.isError) return <div className="empty-state"><h3>Perjalanan tidak dapat dimuat</h3><p>{tripQuery.error.message}</p><button className="button outline" onClick={() => void tripQuery.refetch()}>Coba lagi</button><Link href="/trips" className="back-link">Kembali ke perjalanan</Link></div>;
   const trip = tripQuery.data;
   if (!trip) return <NotFound />;
-  const beginEdit = () => setForm({ title: trip.title, start_date: trip.start_date, end_date: trip.end_date, origin: trip.origin ?? "", notes: trip.notes ?? "", status: trip.status });
-
-  return <>
-    <Link href="/trips" className="back-link"><ArrowLeft size={15} /> Perjalanan saya</Link>
-    <div className="trip-detail-head"><div><div className="eyebrow">{tripStatusLabels[trip.status]}</div><h1>{trip.title}</h1><p><CalendarDays size={16} /> {trip.start_date} – {trip.end_date}</p></div><Link href={`/itinerary/${trip.id}`} className="button primary">Kelola jadwal <ArrowRight size={16} /></Link></div>
-    {form ? <form className="profile-preferences" onSubmit={(event) => { event.preventDefault(); updateMutation.mutate(); }}>
+  if (!values) return <NotFound />;
+  const busy = updateMutation.isPending || deleteMutation.isPending;
+  function canLeave() {
+    return !busy && (!isEditing || !dirty || window.confirm("Buang perubahan perjalanan yang belum disimpan?"));
+  }
+  function resetEditor() {
+    setForm(null);
+    setNotice("");
+    updateMutation.reset();
+  }
+  return <TripWorkspace trip={trip} items={itineraryQuery.data} section={isEditing ? "details" : "schedule"} day={day}
+    canLeave={() => { if (!canLeave()) return false; resetEditor(); return true; }}>
+    {isEditing ? <form className="journey-settings" onSubmit={event => { event.preventDefault(); updateMutation.mutate(); }}>
       <h2>Edit perjalanan</h2>
-      <label className="form-label">Nama perjalanan<input className="form-input" required maxLength={160} value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} /></label>
-      <div className="form-two"><label className="form-label">Mulai<input className="form-input" type="date" required value={form.start_date} onChange={(event) => setForm({ ...form, start_date: event.target.value })} /></label><label className="form-label">Selesai<input className="form-input" type="date" required value={form.end_date} onChange={(event) => setForm({ ...form, end_date: event.target.value })} /></label></div>
-      <label className="form-label">Asal<input className="form-input" value={form.origin} onChange={(event) => setForm({ ...form, origin: event.target.value })} /></label>
-      <label className="form-label">Catatan<textarea className="form-input" value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} /></label>
-      <label className="form-label">Status<select className="form-input" value={form.status} onChange={(event) => setForm({ ...form, status: event.target.value as TripStatus })}>{(Object.keys(tripStatusLabels) as TripStatus[]).map((status) => <option key={status} value={status}>{tripStatusLabels[status]}</option>)}</select></label>
-      <button className="button primary" disabled={updateMutation.isPending}>{updateMutation.isPending ? "Menyimpan..." : "Simpan perubahan"}</button> <button className="button outline" type="button" onClick={() => setForm(null)}>Batal</button>
-      {updateMutation.isError && <p className="error-text">{updateMutation.error.message}</p>}
-    </form> : <div className="detail-actions"><button className="button outline" onClick={beginEdit}>Edit perjalanan</button><button className="button outline" disabled={deleteMutation.isPending} onClick={() => { if (window.confirm("Hapus perjalanan dan semua aktivitas?")) deleteMutation.mutate(); }}>{deleteMutation.isPending ? "Menghapus..." : "Hapus perjalanan"}</button>{deleteMutation.isError && <p className="error-text">{deleteMutation.error.message}</p>}</div>}
-    <p>{trip.origin ? `Berangkat dari ${trip.origin}. ` : ""}{trip.notes}</p>
-    <section className="trip-detail-overview" aria-labelledby="trip-itinerary-title"><h2 id="trip-itinerary-title">Jadwal harian</h2>
-      {itineraryQuery.isLoading ? <p role="status">Memuat aktivitas...</p> : itineraryQuery.isError ? <div role="alert"><p>Aktivitas belum dapat dimuat.</p><button className="button outline" onClick={() => void itineraryQuery.refetch()}>Coba lagi</button></div> : itineraryQuery.data?.length ? <div className="trip-detail-timeline">{Array.from(new Set(itineraryQuery.data.map((item) => item.scheduled_date || "Belum dijadwalkan"))).sort().map((date) => <section className="trip-detail-day" key={date}><h3>{date}</h3>{itineraryQuery.data!.filter((item) => (item.scheduled_date || "Belum dijadwalkan") === date).sort((a, b) => a.sequence - b.sequence).map((item) => <div className="trip-detail-stop" key={item.id}><time>{item.start_time?.slice(0, 5) || "—"}</time><div><strong>{item.title}</strong><small>{itineraryPlaceTypeLabels[item.place_type]}{item.notes ? " · " + item.notes : ""}</small></div></div>)}</section>)}</div> : <p>Belum ada aktivitas. Tambahkan tempat ke jadwal perjalanan Anda.</p>}
-
-    </section>
-  </>;
+      <fieldset disabled={busy} className="activity-fields">
+        <label className="folio-field">Nama perjalanan<input required maxLength={160} value={values.title} onChange={e => setForm({ ...values, title: e.target.value })} /></label>
+        <div className="folio-pair">
+          <label className="folio-field">Tanggal berangkat<input required type="date" value={values.start_date} onChange={e => setForm({ ...values, start_date: e.target.value })} /></label>
+          <label className="folio-field">Tanggal pulang<input required type="date" min={values.start_date} value={values.end_date} onChange={e => setForm({ ...values, end_date: e.target.value })} /></label>
+        </div>
+        <div className="folio-pair">
+          <label className="folio-field">Berangkat dari<input value={values.origin} placeholder="Kota asal" onChange={e => setForm({ ...values, origin: e.target.value })} /></label>
+          <label className="folio-field">Status perjalanan<select value={values.status} onChange={e => setForm({ ...values, status: e.target.value as TripStatus })}>{Object.entries(tripStatusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+        </div>
+        <label className="folio-field">Catatan perjalanan<textarea rows={3} value={values.notes} onChange={e => setForm({ ...values, notes: e.target.value })} /></label>
+        {updateMutation.isError && <p className="folio-error" role="alert">{updateMutation.error.message}</p>}
+        <div className="journey-form-actions">
+          <button className="button outline" type="button" onClick={() => { if (canLeave()) { resetEditor(); router.replace(tripSectionUrl(id, "schedule", day), { scroll: false }); } }}>Batal</button>
+          <button className="button primary" disabled={!dirty || !values.title.trim()}>{updateMutation.isPending ? "Menyimpan…" : "Simpan perubahan"}</button>
+        </div>
+      </fieldset>
+      <div className="journey-delete"><button type="button" disabled={busy} onClick={() => { if (window.confirm("Hapus perjalanan ini beserta seluruh aktivitasnya?")) deleteMutation.mutate(); }}><Trash2 size={15} />Hapus perjalanan</button></div>
+      {deleteMutation.isError && <p className="folio-error" role="alert">{deleteMutation.error.message}</p>}
+    </form> : <>
+      {notice && <p className="folio-notice" role="status">{notice}</p>}
+      {itineraryQuery.isLoading ? <p role="status">Memuat aktivitas…</p> : itineraryQuery.isError ? <div role="alert"><p>Aktivitas belum dapat dimuat.</p><button className="button outline" onClick={() => void itineraryQuery.refetch()}>Coba lagi</button></div> :
+        <SavedSchedule items={itineraryQuery.data ?? []} tripId={id} dates={dates} day={day} onSelect={selectDay} />}
+    </>}
+  </TripWorkspace>;
 }

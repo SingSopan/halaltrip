@@ -18,8 +18,22 @@ type PostgresStore struct{ pool *pgxpool.Pool }
 
 func NewPostgresStore(pool *pgxpool.Pool) *PostgresStore { return &PostgresStore{pool: pool} }
 
-func (s *PostgresStore) CreateTrip(ctx context.Context, userID string, t Trip) (Trip, error) {
-	return scanTrip(s.pool.QueryRow(ctx, `INSERT INTO trips(user_id,title,start_date,end_date,origin,notes,status) VALUES($1,$2,$3::date,$4::date,$5,$6,$7) RETURNING id,title,start_date,end_date,origin,notes,status,created_at,updated_at`, userID, t.Title, t.StartDate, t.EndDate, t.Origin, t.Notes, t.Status))
+func (s *PostgresStore) CreateTrip(ctx context.Context, userID string, t Trip, items ...Item) (Trip, error) {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return Trip{}, err
+	}
+	defer tx.Rollback(ctx)
+	trip, err := scanTrip(tx.QueryRow(ctx, `INSERT INTO trips(user_id,title,start_date,end_date,origin,notes,status) VALUES($1,$2,$3::date,$4::date,$5,$6,$7) RETURNING id,title,start_date,end_date,origin,notes,status,created_at,updated_at`, userID, t.Title, t.StartDate, t.EndDate, t.Origin, t.Notes, t.Status))
+	if err != nil {
+		return Trip{}, err
+	}
+	for n, item := range items {
+		if _, err := insertItem(ctx, tx, trip.ID, n+1, item); err != nil {
+			return Trip{}, err
+		}
+	}
+	return trip, tx.Commit(ctx)
 }
 func (s *PostgresStore) ListTrips(ctx context.Context, userID string) ([]Trip, error) {
 	rows, err := s.pool.Query(ctx, `SELECT id,title,start_date,end_date,origin,notes,status,created_at,updated_at FROM trips WHERE user_id=$1 ORDER BY start_date DESC,created_at DESC,id`, userID)
@@ -127,7 +141,7 @@ func (s *PostgresStore) CreateItem(ctx context.Context, userID, tripID string, i
 	if err := tx.QueryRow(ctx, `SELECT COALESCE(MAX(sequence),0)+1 FROM itinerary_items WHERE trip_id=$1`, tripID).Scan(&sequence); err != nil {
 		return Item{}, err
 	}
-	item, err = scanItem(tx.QueryRow(ctx, `INSERT INTO itinerary_items(trip_id,title,description,place_type,external_place_id,scheduled_date,start_time,end_time,sequence,transport_mode,notes) VALUES($1,$2,$3,$4,$5,$6::date,$7::time,$8::time,$9,$10,$11) RETURNING id,trip_id,title,description,place_type,external_place_id,scheduled_date,start_time,end_time,sequence,transport_mode,notes,created_at,updated_at`, tripID, item.Title, item.Description, item.PlaceType, item.ExternalPlaceID, item.ScheduledDate, item.StartTime, item.EndTime, sequence, item.TransportMode, item.Notes))
+	item, err = insertItem(ctx, tx, tripID, sequence, item)
 	if err != nil {
 		return Item{}, err
 	}
@@ -135,6 +149,9 @@ func (s *PostgresStore) CreateItem(ctx context.Context, userID, tripID string, i
 		return Item{}, err
 	}
 	return item, nil
+}
+func insertItem(ctx context.Context, tx pgx.Tx, tripID string, sequence int, item Item) (Item, error) {
+	return scanItem(tx.QueryRow(ctx, `INSERT INTO itinerary_items(trip_id,title,description,place_type,external_place_id,scheduled_date,start_time,end_time,sequence,transport_mode,notes) VALUES($1,$2,$3,$4,$5,$6::date,$7::time,$8::time,$9,$10,$11) RETURNING id,trip_id,title,description,place_type,external_place_id,scheduled_date,start_time,end_time,sequence,transport_mode,notes,created_at,updated_at`, tripID, item.Title, item.Description, item.PlaceType, item.ExternalPlaceID, item.ScheduledDate, item.StartTime, item.EndTime, sequence, item.TransportMode, item.Notes))
 }
 func (s *PostgresStore) ListItems(ctx context.Context, userID, tripID string) ([]Item, error) {
 	rows, err := s.pool.Query(ctx, `SELECT i.id,i.trip_id,i.title,i.description,i.place_type,i.external_place_id,i.scheduled_date,i.start_time,i.end_time,i.sequence,i.transport_mode,i.notes,i.created_at,i.updated_at FROM itinerary_items i JOIN trips t ON t.id=i.trip_id WHERE t.user_id=$1 AND t.id=$2 ORDER BY i.sequence,i.id`, userID, tripID)

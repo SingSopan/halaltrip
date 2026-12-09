@@ -63,7 +63,7 @@ type ItemPatch struct {
 }
 
 type Store interface {
-	CreateTrip(context.Context, string, Trip) (Trip, error)
+	CreateTrip(context.Context, string, Trip, ...Item) (Trip, error)
 	ListTrips(context.Context, string) ([]Trip, error)
 	GetTrip(context.Context, string, string) (Trip, error)
 	UpdateTrip(context.Context, string, string, TripPatch) (Trip, error)

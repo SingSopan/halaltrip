@@ -11,8 +11,8 @@ import { LISTING_TITLES } from "./page-data";
 const validKinds: PlaceKind[] = ["destinations", "restaurants", "hotels", "mosques"];
 const categoryNames: Record<PlaceKind, string> = { destinations: "destinasi", restaurants: "restoran", hotels: "hotel", mosques: "masjid" };
 
-export function Listing({ kind }: { kind: string }) {
-  const [search, setSearch] = useState("");
+export function Listing({ kind, initialSearch = "" }: { kind: string; initialSearch?: string }) {
+  const [search, setSearch] = useState(initialSearch);
   const [city, setCity] = useState("");
   const [halalStatus, setHalalStatus] = useState("");
   const [cuisine, setCuisine] = useState("");

@@ -1,0 +1,146 @@
+﻿.folio {
+  --folio-ink: #17392f;
+  --folio-muted: #52665c;
+  --folio-line: #d9e1d8;
+  --folio-accent: #075d4b;
+  color: var(--folio-ink);
+  font-variant-numeric: tabular-nums;
+  caret-color: var(--folio-accent);
+}
+.folio h1, .folio h2, .folio h3, .folio p { overflow-wrap: anywhere; }
+.folio h1, .folio h2, .folio h3 { margin: 0; }
+.folio h1, .folio-ticket h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 500;
+  letter-spacing: -.035em;
+  line-height: 1.05;
+}
+.folio h1 { font-size: clamp(39px, 4.4vw, 64px); }
+.folio h2 { font-size: clamp(21px, 2vw, 28px); letter-spacing: -.028em; line-height: 1.2; }
+.folio .button { min-height: 45px; padding: 11px 19px; gap: 9px; border-radius: 9px; font-size: 14px; font-weight: 700; }
+.folio button:disabled { cursor: default; opacity: .52; }
+.folio-back, .folio-text { display: inline-flex; align-items: center; gap: 7px; background: transparent; color: var(--folio-accent); font-weight: 650; font-size: 14px; border: 0; padding: 5px 0; text-underline-offset: 4px; }
+.folio-back { margin: 0 0 23px; color: var(--folio-muted); }
+.folio-back:hover, .folio-text:hover { text-decoration: underline; }
+.folio-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(255px, .46fr); gap: clamp(25px, 5vw, 75px); align-items: start; }
+.folio-work, .folio-body, .folio fieldset { min-width: 0; }
+.folio fieldset { border: 0; margin: 0; padding: 0; }
+.folio-heading p, .journal-head p { margin: 12px 0 0; line-height: 1.6; max-width: 62ch; color: var(--folio-muted); }
+.folio-steps { list-style: none; margin: 28px 0 0; display: flex; gap: 24px; padding: 0; border-bottom: 1px solid var(--folio-line); }
+.folio-steps li { display: flex; align-items: center; gap: 8px; padding: 0 1px 13px; color: var(--folio-muted); font-size: 14px; }
+.folio-steps li[aria-current] { color: var(--folio-accent); font-weight: 700; box-shadow: inset 0 -2px var(--folio-accent); }
+.folio-steps span { width: 23px; height: 23px; border-radius: 50%; display: grid; place-items: center; background: #e4ece4; font-size: 12px; }
+.folio-steps [aria-current] span { background: var(--folio-accent); color: white; }
+.folio-sheet { padding: 24px 0 4px; }
+.folio-section { display: grid; gap: 16px; }
+.folio-section > .folio-text { justify-self: start; margin-top: -9px; font-size: 13px; }
+.folio-section + .folio-section { margin-top: 26px; padding-top: 24px; border-top: 1px solid var(--folio-line); }
+.folio-pair { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; }
+.folio-field, .folio legend { color: var(--folio-ink); font-size: 14px; font-weight: 650; }
+.folio-field { display: block; min-width: 0; }
+.folio-field small, .folio legend small { font-size: 12px; font-weight: 400; color: var(--folio-muted); margin-left: 4px; }
+.folio-field input, .folio-field select, .folio-field textarea, .folio-add select, .journal-search {
+  display: block; width: 100%; min-width: 0; min-height: 44px; margin: 6px 0 0; padding: 10px 12px;
+  border: 1px solid #b9c8be; border-radius: 8px; background-color: #fff; color: var(--folio-ink);
+  font: inherit; font-weight: 450; line-height: 1.4;
+}
+.folio-field textarea { resize: vertical; }
+.folio-options, .folio-companions { display: flex; gap: 8px; flex-wrap: wrap; }
+.folio legend { margin-bottom: 8px; }
+.folio-companions { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); }
+.folio-companions label { position: relative; }
+.folio-companions input { position: absolute; opacity: 0; }
+.folio-companions span, .folio-options button { border: 1px solid #bac9bd; color: #365449; background: white; cursor: pointer; }
+.folio-companions span { display: flex; min-height: 72px; padding: 10px 6px; border-radius: 9px; flex-direction: column; justify-content: center; align-items: center; gap: 5px; font-size: 13px; text-align: center; }
+.folio-companions input:checked + span, .folio-options button[aria-pressed=true] { color: #074d3b; background: #e4f1e6; border-color: #347959; font-weight: 700; }
+.folio-companions input:focus-visible + span { outline: 3px solid #348b66; outline-offset: 2px; }
+.folio-options button { padding: 6px 13px; min-height: 38px; border-radius: 30px; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; }
+.folio-companions span:hover, .folio-options button:hover { border-color: var(--folio-accent); }
+.folio-actions, .folio-add, .folio-edit-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.folio-actions { margin-top: 23px; padding-top: 20px; border-top: 1px solid var(--folio-line); }
+.folio-actions > .button { margin-left: auto; }
+.folio-ticket { position: sticky; top: 95px; border-radius: 14px; padding: clamp(21px, 2.6vw, 36px); background: #153f35; color: #fffaf0; overflow: hidden; }
+.folio-ticket-top, .folio-ticket-foot, .folio-ticket dl > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.folio-ticket-top { color: #daebcd; font-size: 14px; padding-bottom: 24px; margin-bottom: 25px; border-bottom: 1px solid #56766b; }
+.folio-ticket > svg { color: #c3dfa8; }
+.folio-ticket h2 { color: #fffaf0; font-size: clamp(31px, 3.2vw, 49px); margin: 8px 0 5px; }
+.folio-ticket p { font-size: 13px; margin: 0; color: #d6e8de; }
+.folio-ticket dl { display: grid; gap: 13px; margin: 28px 0 23px; font-size: 13px; }
+.folio-ticket dt { display: flex; align-items: center; gap: 8px; color: #d1e3d8; }
+.folio-ticket dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+.folio-ticket-foot { padding-top: 18px; border-top: 1px dashed #87a697; }
+.folio-ticket-foot strong { font: 36px/1 Georgia, serif; }
+.folio-ticket-foot small, .folio-ticket-foot span { font-size: 14px; line-height: 1.4; }
+.folio-days { display: flex; gap: 8px; margin: 24px 0; padding: 4px 3px 8px; overflow-x: auto; scrollbar-color: #b3cbbd transparent; }
+.folio-days button { min-width: 76px; background: #fff; border: 1px solid var(--folio-line); border-radius: 8px; padding: 8px 11px; font-size: 14px; color: var(--folio-ink); }
+.folio-days button[aria-current] { background: var(--folio-accent); color: #fff; border-color: var(--folio-accent); }
+.folio-days small { display: block; margin-top: 2px; font-size: 12px; }
+.folio-hint, .folio-entry p { color: var(--folio-muted); font-size: 14px; line-height: 1.55; margin: 6px 0; }
+.folio-timeline { padding: 0; list-style: none; margin: 18px 0; }
+.folio-timeline li { display: grid; grid-template-columns: 48px 1fr; gap: 12px; }
+.folio-time { padding-top: 19px; color: var(--folio-muted); }
+.folio-time time { display: block; font-size: 14px; }
+.folio-time time + time { margin-top: 4px; font-size: 12px; }
+.folio-entry { position: relative; padding: 16px 0 17px 21px; border-left: 1px solid #b7cbbd; min-width: 0; }
+.folio-entry::before { content: ""; position: absolute; left: -5px; top: 23px; border-radius: 50%; width: 9px; height: 9px; background: #43826a; }
+.folio-entry small { font-size: 12px; color: var(--folio-muted); }
+.folio-entry h3, .journal-list h3 { font-size: 19px; line-height: 1.25; letter-spacing: -.02em; }
+.folio-entry-head, .journal-heading, .journal-links { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.folio-icon { flex: none; width: 38px; height: 38px; display: inline-grid; place-items: center; border-radius: 8px; border: 1px solid var(--folio-line); background: #fff; color: var(--folio-accent); }
+.folio-icon:hover { background: #edf3ec; }
+.folio-edit { display: grid; gap: 12px; margin-top: 14px; padding: 16px; background: #eef3eb; border-radius: 10px; }
+.folio-edit-actions .folio-text { margin-left: auto; }
+.folio-add select { width: auto; max-width: 100%; margin: 0; font-size: 14px; }
+.folio-notice, .folio-error { margin: 18px 0 0; border-radius: 9px; padding: 14px 16px; background: #edf2e9; color: #365448; font-size: 14px; line-height: 1.55; }
+.folio-error { background: #faeae5; color: #813820; }
+.journal-head { display: flex; align-items: flex-start; flex-direction: column; gap: 22px; padding: clamp(28px, 4.8vw, 66px); border-radius: 15px; background: linear-gradient(95deg,#113a30 15%,rgba(16,55,46,.94) 45%,rgba(16,55,46,.28)), #284f43 url("https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/Kota_tua_Jakarta.jpg/1280px-Kota_tua_Jakarta.jpg") center 47% / cover; }
+.journal-head h1 { color: #fffaf2; }
+.journal-head p { color: #e0ede4; max-width: 45ch; }
+.journal-head .button.primary { background: #e0efcf; border-color: #e0efcf; color: #143e30; }
+.journal-head .button.primary:hover { background: #f0f8e5; }
+.journal-library { margin-top: clamp(28px,4vw,54px); }
+.journal-heading { padding-bottom: 18px; border-bottom: 1px solid var(--folio-line); }
+.journal-heading span, .journal-trip p { color: var(--folio-muted); font-size: 14px; }
+.journal-empty { display: flex; align-items: center; gap: 26px; padding: clamp(28px,4vw,56px) 0; }
+.journal-book { display: grid; place-items: center; width: 88px; height: 100px; flex: none; background: #e6eee0; color: #2d644c; border-radius: 5px 13px 13px 5px; }
+.journal-empty h3 { font-size: 22px; letter-spacing: -.025em; }
+.journal-empty p { color: var(--folio-muted); margin: 6px 0 10px; max-width: 52ch; }
+.journal-tools { display: grid; grid-template-columns: minmax(0,1fr) auto auto; gap: 16px; align-items: end; margin: 19px 0; }
+.journal-search { display: flex; align-items: center; gap: 9px; margin: 0; }
+.journal-search input { min-width: 0; flex: 1; border: 0; background: transparent; font-size: 14px; }
+.journal-list { list-style: none; padding: 0; margin: 0; }
+.journal-list li { display: flex; align-items: center; gap: 20px; border-top: 1px solid var(--folio-line); padding: 20px 0; }
+.journal-date { flex: none; width: 67px; border-radius: 9px; background: #e4eee2; color: #245942; padding: 9px 4px; text-align: center; }
+.journal-date span { display: block; text-transform: uppercase; font-size: 11px; font-weight: 700; letter-spacing: .08em; }
+.journal-date strong { font: 31px/1.2 Georgia,serif; }
+.journal-trip { flex: 1; min-width: 0; }
+.journal-status { color: var(--folio-accent); font-size: 12px; }
+.journal-trip p { display: flex; gap: 6px; align-items: center; margin: 5px 0 0; }
+.journal-links { gap: 18px; }
+@media (prefers-reduced-motion:no-preference) {
+  .folio-edit { animation: folio-open .2s ease-out; }
+  @keyframes folio-open { from { opacity: .6; transform: translateY(-4px); } }
+}
+@media (max-width: 800px) {
+  .folio-layout { grid-template-columns: 1fr; gap: 28px; }
+  .folio-ticket { position: static; }
+  .folio-ticket-top { margin-bottom: 18px; padding-bottom: 14px; }
+  .folio-ticket dl { margin: 16px 0; }
+}
+@media (max-width: 600px) {
+  .journal-tools { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .journal-search { grid-column: 1/-1; }
+  .journal-list li { flex-wrap: wrap; gap: 12px; }
+  .journal-links { width: 100%; justify-content: flex-end; }
+  .journal-empty { align-items: flex-start; gap: 15px; }
+  .journal-book { width: 54px; height: 65px; }
+  .journal-book svg { width: 30px; }
+  .folio-companions { grid-template-columns: repeat(2,1fr); }
+  .folio-companions span { flex-direction: row; min-height: 46px; }
+  .folio-pair { gap: 10px; }
+  .folio-actions > .button { flex: 1; }
+  .folio-edit .folio-pair { grid-template-columns: 1fr; }
+  .folio-entry { padding-left: 13px; }
+  .folio-timeline li { grid-template-columns: 39px 1fr; gap: 7px; }
+}
+

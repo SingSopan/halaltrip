@@ -337,7 +337,15 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/TripInput' }
+            schema:
+              allOf:
+                - { $ref: '#/components/schemas/TripInput' }
+                - type: object
+                  properties:
+                    itinerary_items:
+                      type: array
+                      description: Aktivitas disimpan bersama perjalanan dalam satu transaksi, sesuai urutan yang dikirim.
+                      items: { $ref: '#/components/schemas/ItineraryInput' }
             example: { title: Liburan Yogyakarta, start_date: '2030-05-01', end_date: '2030-05-03', origin: Jakarta, status: planning }
       responses: { '201': { $ref: '#/components/responses/TripResult' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '500': { $ref: '#/components/responses/InternalError' } }
     get:
@@ -542,6 +550,7 @@ components:
             type: object
             properties:
               data: { $ref: '#/components/schemas/Trip' }
+              itinerary_items_saved: { type: integer, minimum: 0, description: Jumlah aktivitas yang dibuat bersama trip pada permintaan POST. }
     TripList:
       description: Daftar trip pengguna
       content:

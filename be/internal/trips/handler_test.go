@@ -35,13 +35,18 @@ func newFakeTripStore() *fakeTripStore {
 	return &fakeTripStore{trips: map[string]Trip{tripID: {ID: tripID, Title: "Japan", StartDate: "2026-11-01", EndDate: "2026-11-03", Status: StatusPlanning}}, owners: map[string]string{tripID: "owner-a"}, items: map[string][]Item{}}
 }
 func (s *fakeTripStore) owns(user, id string) bool { return s.owners[id] == user }
-func (s *fakeTripStore) CreateTrip(_ context.Context, user string, t Trip) (Trip, error) {
+func (s *fakeTripStore) CreateTrip(ctx context.Context, user string, t Trip, items ...Item) (Trip, error) {
 	t.ID = tripNew
 	if _, ok := s.trips[t.ID]; ok {
 		return Trip{}, errors.New("duplicate")
 	}
 	s.trips[t.ID] = t
 	s.owners[t.ID] = user
+	for _, item := range items {
+		if _, err := s.CreateItem(ctx, user, t.ID, item); err != nil {
+			return Trip{}, err
+		}
+	}
 	return t, nil
 }
 func (s *fakeTripStore) ListTrips(_ context.Context, user string) ([]Trip, error) {
@@ -258,6 +263,23 @@ func TestTripAndItineraryDateValidation(t *testing.T) {
 	list := perform(r, http.MethodGet, "/api/v1/trips/"+tripID+"/itinerary-items", "", token)
 	if list.Code != 200 || !strings.Contains(list.Body.String(), "local-rest-7") {
 		t.Fatalf("list items=%d %s", list.Code, list.Body.String())
+	}
+}
+
+func TestCreateTripWithDraftItems(t *testing.T) {
+	store := newFakeTripStore()
+	router := testRouter(store)
+	token := signedToken(t, "owner-a")
+	body := `{"title":"Jakarta","start_date":"2026-11-01","end_date":"2026-11-03","itinerary_items":[{"title":"Museum","place_type":"destination"},{"title":"Lunch","place_type":"restaurant","scheduled_date":"2026-11-03"}]}`
+	invalid := strings.Replace(body, `"scheduled_date":"2026-11-03"`, `"scheduled_date":"2026-11-04"`, 1)
+	res := perform(router, http.MethodPost, "/api/v1/trips", invalid, token)
+	if _, created := store.trips[tripNew]; res.Code != 400 || created {
+		t.Fatalf("invalid draft produced a trip: %d %s", res.Code, res.Body.String())
+	}
+	res = perform(router, http.MethodPost, "/api/v1/trips", body, token)
+	items := store.items[tripNew]
+	if res.Code != 201 || len(items) != 2 || items[0].Title != "Museum" || items[1].Sequence != 2 {
+		t.Fatalf("unexpected saved draft: %d %#v", res.Code, items)
 	}
 }
 

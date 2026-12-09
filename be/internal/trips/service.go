@@ -108,12 +108,23 @@ func parseClock(v string) (time.Time, error) {
 type Service struct{ store Store }
 
 func NewService(store Store) *Service { return &Service{store: store} }
-func (s *Service) CreateTrip(ctx context.Context, user string, t Trip) (Trip, error) {
+func (s *Service) CreateTrip(ctx context.Context, user string, t Trip, items ...Item) (Trip, error) {
 	t, err := normalizeTrip(t)
 	if err != nil {
 		return Trip{}, err
 	}
-	return s.store.CreateTrip(ctx, user, t)
+	start, _ := time.Parse("2006-01-02", t.StartDate)
+	end, _ := time.Parse("2006-01-02", t.EndDate)
+	for n, item := range items {
+		items[n], err = normalizeItem(item)
+		if err != nil {
+			return Trip{}, err
+		}
+		if err := itemWithin(items[n], start, end); err != nil {
+			return Trip{}, err
+		}
+	}
+	return s.store.CreateTrip(ctx, user, t, items...)
 }
 func (s *Service) ListTrips(ctx context.Context, user string) ([]Trip, error) {
 	return s.store.ListTrips(ctx, user)
