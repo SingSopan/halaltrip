@@ -5,14 +5,12 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { ChevronDown, UserRound } from "lucide-react";
 import { Brand } from "./Brand";
+import { exploreLinks } from "@/src/lib/place-categories";
 import { MobileNavigation } from "./MobileNavigation";
 import { useAuthStore } from "@/src/stores/use-auth-store";
 
 const explore = [
-  { href: "/destinations", label: "Destinasi" },
-  { href: "/restaurants", label: "Restoran" },
-  { href: "/hotels", label: "Hotel" },
-  { href: "/mosques", label: "Masjid & tempat salat" },
+  ...exploreLinks,
   { href: "/map", label: "Peta tempat" },
 ];
 

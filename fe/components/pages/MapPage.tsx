@@ -6,10 +6,10 @@ import { useQuery } from "@tanstack/react-query";
 import { MapPin, Search, ExternalLink, Navigation } from "lucide-react";
 import { getDestinations, getHotels, getMosques, getRestaurants } from "@/src/services";
 import type { Place } from "@/src/types/place";
+import { categoryLabels, categoryRoutes } from "@/src/lib/place-categories";
 
 const filters = ["Semua", "Destination", "Restaurant", "Hotel", "Mosque"] as const;
 type MapFilter = (typeof filters)[number];
-const categoryLabels = { Destination: "Destinasi", Restaurant: "Restoran", Hotel: "Hotel", Mosque: "Masjid" } as const;
 
 function hasCoordinates(place: Place): place is Place & { latitude: number; longitude: number } {
   return typeof place.latitude === "number" && typeof place.longitude === "number";
@@ -68,7 +68,7 @@ export function MapPage() {
             <iframe title={`Peta lokasi ${selected.name}`} src={osmEmbedURL(selected)} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" />
             <div className="map-selected-card">
               <span className="eyebrow">{categoryLabels[selected.category].toUpperCase()}</span><h2>{selected.name}</h2><p>{selected.description || selected.address || `${selected.city}, ${selected.country}`}</p>
-              {selected.id && <Link className="button outline" href={`/${selected.category === "Destination" ? "destinations" : `${selected.category.toLowerCase()}s`}/${encodeURIComponent(selected.id)}`}>Lihat detail <ExternalLink size={14} /></Link>}
+              {selected.id && <Link className="button outline" href={`/${categoryRoutes[selected.category]}/${encodeURIComponent(selected.id)}`}>Lihat detail <ExternalLink size={14} /></Link>}
               <a className="map-directions" href={`https://www.openstreetmap.org/?mlat=${selected.latitude}&mlon=${selected.longitude}#map=16/${selected.latitude}/${selected.longitude}`} target="_blank" rel="noreferrer"><Navigation size={14} /> Buka lokasi di OpenStreetMap</a>
             </div>
           </> : <div className="map-empty"><MapPin size={30} /><h2>Belum ada lokasi untuk ditampilkan</h2><p>Coba pilih kota lain untuk menemukan tempat di peta.</p></div>}

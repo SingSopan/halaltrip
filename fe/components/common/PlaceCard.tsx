@@ -5,12 +5,11 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowRight, Heart, MapPin, Star } from "lucide-react";
 import type { Place } from "@/src/types/place";
+import { categoryLabels, categoryRoutes } from "@/src/lib/place-categories";
 import { useSavedPlace } from "@/src/hooks/use-saved-place";
 import { Score } from "./Score";
 import { HalalBadge } from "@/components/restaurant/HalalBadge";
 
-const categoryRoutes = { Destination: "destinations", Restaurant: "restaurants", Hotel: "hotels", Mosque: "mosques" } as const;
-const categoryLabels = { Destination: "Destinasi", Restaurant: "Restoran", Hotel: "Hotel", Mosque: "Masjid" } as const;
 const halalStatusLabels = { certified: "Bersertifikat halal", muslim_owned: "Milik Muslim", halal_friendly: "Ramah halal", no_pork: "Tanpa babi", unknown: "Belum diketahui" } as const;
 
 export function PlaceCard({ place }: { place: Place }) {

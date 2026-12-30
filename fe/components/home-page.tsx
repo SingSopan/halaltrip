@@ -12,10 +12,10 @@ import { Footer, Header } from "@/components/layout";
 import { FeaturedCarousel, MuslimJourney, TravelGallery } from "@/components/home-visuals";
 
 const categories = [
-  { href: "/destinations", label: "Destinasi", icon: Compass, description: "Tempat untuk dijelajahi" },
-  { href: "/restaurants", label: "Restoran", icon: Utensils, description: "Pilihan tempat makan" },
+  { href: "/destinations", label: "Wisata", icon: Compass, description: "Tempat untuk dijelajahi" },
+  { href: "/restaurants", label: "Tempat makan", icon: Utensils, description: "Restoran dan kuliner lokal" },
   { href: "/hotels", label: "Hotel", icon: BedDouble, description: "Tempat untuk menginap" },
-  { href: "/mosques", label: "Masjid", icon: Landmark, description: "Ruang untuk beribadah" },
+  { href: "/mosques", label: "Tempat religi", icon: Landmark, description: "Ruang untuk beribadah" },
 ];
 
 export function HomePage() {

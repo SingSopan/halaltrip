@@ -32,7 +32,7 @@ export function RoutePage({ segments, plannerInitial, searchQuery }: { segments:
 
   const renderContent = () => {
     if (["destinations", "restaurants", "hotels", "mosques"].includes(top)) {
-      return slug ? <Detail kind={top} slug={slug} /> : <Listing kind={top} initialSearch={searchQuery} />;
+      return slug ? <Detail kind={top} slug={slug} /> : <Listing key={top} kind={top} initialSearch={searchQuery} />;
     }
     if (top === "planner" || (top === "trips" && slug === "new")) {
       return <PlannerV2 initial={plannerInitial} />;

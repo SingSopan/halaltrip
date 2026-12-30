@@ -39,7 +39,22 @@ func (h Handler) ListDestinations(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": gin.H{"code": "invalid_request", "message": "Filter kota terlalu panjang."}})
 		return
 	}
-	rows, err := h.pool.Query(c.Request.Context(), `SELECT id,slug,name,country,city,description,image_url,latitude,longitude,source_url,image_attribution,image_license_url FROM destinations WHERE ($1 = '' OR city ILIKE $1) ORDER BY name,id`, city)
+	// A place listed in a dedicated directory belongs in that category only.
+	rows, err := h.pool.Query(c.Request.Context(), `
+		SELECT id,slug,name,country,city,description,image_url,latitude,longitude,source_url,image_attribution,image_license_url
+		FROM destinations d
+		WHERE ($1 = '' OR city ILIKE $1)
+		  AND NOT EXISTS (
+		    SELECT 1 FROM (
+		      SELECT name, city, country FROM mosques
+		      UNION ALL SELECT name, city, country FROM restaurants
+		      UNION ALL SELECT name, city, country FROM hotels
+		    ) places
+		    WHERE lower(places.name) = lower(d.name)
+		      AND lower(places.city) = lower(d.city)
+		      AND lower(places.country) = lower(d.country)
+		  )
+		ORDER BY name,id`, city)
 	if err != nil {
 		writeInternalError(c)
 		return

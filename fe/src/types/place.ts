@@ -7,6 +7,7 @@ export interface Place {
   country: string;
   city: string;
   category: PlaceCategory;
+  types?: string[];
   description?: string;
   address?: string;
   image?: string;

@@ -1,4 +1,5 @@
 import { apiRequest } from "./client";
+import { destinationCategory, destinationTypes } from "../lib/place-categories";
 import type { Activity, Interest, TravelType } from "@/src/types/api";
 import type { Place } from "@/src/types/place";
 
@@ -68,6 +69,7 @@ export function normalizeProviderDestination(raw: unknown): Place | undefined {
   if (!record) return undefined;
   const name = stringField(record, ["name", "destination_name", "title", "destination"]);
   if (!name) return undefined;
+  const types = destinationTypes(record.types ?? record.type);
   return {
     id: stringField(record, ["id", "destination_id", "place_id", "slug"]) ?? "",
     name,
@@ -78,7 +80,8 @@ export function normalizeProviderDestination(raw: unknown): Place | undefined {
     score: scoreField(record),
     rating: typeof record.rating === "number" ? record.rating : undefined,
     review_count: typeof record.review_count === "number" ? record.review_count : undefined,
-    category: "Destination",
+    types,
+    category: destinationCategory(types),
     source: "provider",
   };
 }

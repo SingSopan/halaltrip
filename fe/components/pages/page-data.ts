@@ -8,13 +8,6 @@ export const placeServices: Record<string, () => Promise<Place[]>> = {
   mosques: getMosques,
 };
 
-export const LISTING_TITLES: Record<string, string> = {
-  destinations: "Destinasi",
-  restaurants: "Restoran",
-  hotels: "Hotel",
-  mosques: "Masjid dan tempat salat",
-};
-
 export const LISTING_DESCRIPTIONS: Record<string, string> = {
   destinations: "Temukan destinasi dengan informasi yang membantu perjalanan Anda.",
   restaurants: "Lihat pilihan makanan dan status halal sesuai data yang tersedia.",
