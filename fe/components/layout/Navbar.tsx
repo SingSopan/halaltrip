@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { ChevronDown, UserRound } from "lucide-react";
 import { Brand } from "./Brand";
+import { ProfileAvatar } from "./ProfileAvatar";
 import { exploreLinks } from "@/src/lib/place-categories";
 import { MobileNavigation } from "./MobileNavigation";
 import { useAuthStore } from "@/src/stores/use-auth-store";
@@ -38,8 +39,8 @@ export function Navbar() {
         </details>
         {links.map(({ href, label }) => <Link key={href} href={href} className="top-link" aria-current={active(href) ? "page" : undefined}>{label}</Link>)}
       </nav>
-      <Link href={user ? "/profile" : "/login"} className={user ? "account-link signed-in" : "account-link"} aria-label={user ? "Profil " + user.name : "Masuk"}>
-        <UserRound size={17} aria-hidden="true" />
+      <Link href={user ? "/profile" : "/login"} className={user ? "account-link signed-in" : "account-link"} aria-label={user ? "Profil " + user.name : "Masuk"} aria-current={user && active("/profile") ? "page" : undefined}>
+        {user ? <ProfileAvatar name={user.name} /> : <UserRound size={17} aria-hidden="true" />}
         <span>{user ? "Profil" : "Masuk"}</span>
       </Link>
       <MobileNavigation />

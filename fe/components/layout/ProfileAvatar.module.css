@@ -1,0 +1,31 @@
+.initials, .portrait {
+  display: grid;
+  place-items: center;
+  flex: none;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  line-height: 1;
+  font-weight: 650;
+  letter-spacing: -.03em;
+}
+
+.initials {
+  width: 32px;
+  background: var(--ht-primary);
+  color: white;
+  font-size: .8125rem;
+}
+
+.portrait {
+  width: 100px;
+  margin: -50px auto 14px;
+  position: relative;
+  border: 5px solid white;
+  background: #d9eee1;
+  color: var(--ht-primary-dark);
+  font: 2.25rem/1 Georgia, serif;
+}
+
+@media (max-width: 760px) {
+  .portrait { width: 80px; margin: -40px auto 8px; font-size: 1.875rem; }
+}

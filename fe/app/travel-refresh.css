@@ -28,6 +28,16 @@ body { font-size:15px; }
 .top-link:hover,.top-link.active,.top-link[aria-current=page],.top-explore[open] summary { background:#e8f3ec; color:#075d4b; }
 .account-link { min-width:0; padding-inline:18px; border-radius:999px; background:#102f27; border-color:#102f27; color:#fff; font-weight:700; }
 .account-link:hover { background:#075d4b; color:#fff; }
+.account-link.signed-in { min-height:44px; padding:5px 16px 5px 5px; background:white; border-color:var(--ht-line); color:var(--ht-primary-dark); }
+.account-link.signed-in:is(:hover,[aria-current]) { background:var(--ht-sage); border-color:#9abeb1; }
+@media (max-width:1220px) {
+  .account-link.signed-in { margin-left:auto; }
+  .account-link.signed-in + .mobile-top-navigation { margin-left:0; }
+}
+@media (max-width:380px) {
+  .account-link.signed-in { padding:5px; }
+  .account-link.signed-in > span:last-child { display:none; }
+}
 .footer { max-width:1280px; border-top-color:#dce4dd; }
 .footer .brand { color:#102f27; }
 .travel-home { width:100%; }
