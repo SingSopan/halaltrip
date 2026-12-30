@@ -55,7 +55,7 @@ export function AuthPage({ initialMode = "login" }: { initialMode?: "login" | "r
       : "";
 
   return (
-    <section className="auth-landscape" aria-label="Akun HalalTrip">
+    <section className="auth-landscape" aria-label="Akun Ruangtrip">
       <div className="auth-story">
         <Link href="/" className="auth-home"><ArrowLeft size={18} /> Kembali ke beranda</Link>
         <div><Compass size={34} strokeWidth={1.4} aria-hidden="true" /><h2>Perjalanan indah<br />dimulai dari sini.</h2><p>Temukan tempat baru dan susun perjalanan ramah Muslim sesuai keinginan Anda.</p></div>

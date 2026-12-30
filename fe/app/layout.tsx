@@ -11,9 +11,9 @@ import "./itinerary-cards.css";
 import { Providers } from "@/components/providers";
 
 export const metadata: Metadata = {
-  title: "HalalTrip | Rencanakan Perjalanan Ramah Muslim",
+  title: "Ruangtrip | Rencanakan Perjalanan Ramah Muslim",
   description: "Temukan destinasi, restoran, hotel, dan tempat salat untuk rencana perjalanan Anda.",
-  openGraph: { title: "HalalTrip | Rencanakan Perjalanan Ramah Muslim", description: "Jelajahi tempat dan susun perjalanan ramah Muslim." },
+  openGraph: { title: "Ruangtrip | Rencanakan Perjalanan Ramah Muslim", siteName: "Ruangtrip", description: "Jelajahi tempat dan susun perjalanan ramah Muslim." },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

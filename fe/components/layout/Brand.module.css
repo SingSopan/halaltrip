@@ -1,0 +1,16 @@
+.logo {
+  display: block;
+  width: 196px;
+  height: auto;
+  object-fit: contain;
+}
+
+:global(.footer) .logo {
+  width: 150px;
+}
+
+@media (max-width: 720px) {
+  .logo {
+    width: 150px;
+  }
+}
